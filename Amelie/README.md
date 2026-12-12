@@ -35,6 +35,7 @@ functions and values exported by earlier ones.
 |27|`WarCrateUI.lua`|War Supply Crate tracker: countdown state, tracker window, refresh, slash commands|6491-7117|646|
 |28|`ChatHistory.lua`|Up/Down arrow chat history recall|7118-7199|86|
 |29|`Frames.lua`|`/frames` faded-glass panel: numeric health readouts, friendly NPC/vendor/pet name clutter toggle, glowing absorb shield toggle, and target/mouseover/execute nameplate highlights | 7200-7425 | ~225 |
+|30|`maps.lua`|Reveal unexplored World Map areas toggle (`AmelieDB.revealWorldMap`) in `/options`|7426-7535|~110|
 
 ## How files share code
 

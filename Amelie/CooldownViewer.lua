@@ -248,6 +248,7 @@ local function RunCooldownViewerSync(viewer, holder)
             viewer:Show()
         end
     end
+
     if tabID == "buffs" then
         if AmelieDB and AmelieDB.buffDefaultPos then
             if viewer.Layout then
@@ -255,8 +256,7 @@ local function RunCooldownViewerSync(viewer, holder)
             end
             return
         end
-        if not inCombat and not holder._viewerAnchored then
-            holder._viewerAnchored = true
+        if not inCombat then
             viewer:ClearAllPoints()
             viewer:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
         end
@@ -266,7 +266,8 @@ local function RunCooldownViewerSync(viewer, holder)
     local cdPadding = GetCDViewerPadding()
     local rows = math.max(1, math.min(4, GetCDViewerRows()))
     local itemSize = BASE_ICON_SIZE
-    if not inCombat and viewer:GetScale() ~= 1 then
+
+    if not inCombat and math.abs((viewer:GetScale() or 1) - 1) > 0.001 then
         viewer:SetScale(1)
     end
 
@@ -276,84 +277,93 @@ local function RunCooldownViewerSync(viewer, holder)
     wipe(activeItemsScratch)
     local count = 0
     local totalItems = #items
-    for i = 1, totalItems do
+        for i = 1, totalItems do
         local item = items[i]
         if item and item:IsShown() and (item:GetAlpha() or 1) > 0.05 then
-		local hasData = (item.cooldownID ~= nil) or (item.auraInstanceID ~= nil) or (item.GetCooldownID and item:GetCooldownID() ~= nil)
-if tabID ~= "buffs" or hasData or totalItems <= 12 then
-count = count + 1
-activeItemsScratch[count] = item
+            count = count + 1
+            activeItemsScratch[count] = item
+        end
+    end
+
+
+    if count == 0 then
+        if IsFlying() or IsMounted() then
+            return
+        end
+        UpdateCooldownViewerEndCaps(holder, false)
+        if not inCombat then
+            local fallbackW = (12 * itemSize) + (11 * cdPadding)
+            holder._lastScale = scale
+            holder._lastW = fallbackW
+            holder._lastH = itemSize
+            holder:SetScale(scale)
+            holder:SetSize(fallbackW, itemSize)
+            if holder.config then
+                ApplySavedHolderPosition(holder, holder.config)
+            end
+        end
+        return
+    end
+
+    local actualRows = math.min(rows, count)
+    local cols = math.ceil(count / actualRows)
+    local totalWidth = (cols * itemSize) + ((cols - 1) * cdPadding)
+    local totalHeight = (actualRows * itemSize) + ((actualRows - 1) * cdPadding)
+
+    if not inCombat then
+        local targetW = (tabID == "buffs") and ((12 * itemSize) + (11 * cdPadding)) or totalWidth
+        if holder._lastScale ~= scale or holder._lastW ~= targetW or holder._lastH ~= totalHeight then
+            holder._lastScale = scale
+            holder._lastW = targetW
+            holder._lastH = totalHeight
+            holder:SetScale(scale)
+            holder:SetSize(targetW, totalHeight)
+            if holder.config then
+                ApplySavedHolderPosition(holder, holder.config)
+            end
+        end
+    end
+
+    local centerBuffs = (tabID == "buffs") and (AmelieDB == nil or AmelieDB.centerBuffGrowth ~= false)
+    local invertBuffs = (tabID == "buffs") and (AmelieDB and AmelieDB.invertBuffGrowth)
+    local anchorPoint = invertBuffs and "BOTTOMLEFT" or "TOPLEFT"
+    local yDir = invertBuffs and 1 or -1
+    local holderW = holder:GetWidth() or totalWidth
+    local targetItemScale = (tabID == "buffs") and 1 or scale
+
+    for idx = 1, count do
+        local item = activeItemsScratch[idx]
+        local zeroIdx = idx - 1
+        local row = math.floor(zeroIdx / cols)
+        local col = zeroIdx % cols
+
+        local xOffset = col * (itemSize + cdPadding)
+        if centerBuffs then
+            local itemsInThisRow = (row == actualRows - 1) and (count - (row * cols)) or cols
+            local rowWidth = (itemsInThisRow * itemSize) + ((itemsInThisRow - 1) * cdPadding)
+            xOffset = ((holderW - rowWidth) / 2) + xOffset
+        end
+        local yOffset = yDir * row * (itemSize + cdPadding)
+
+        if math.abs((item:GetScale() or 1) - targetItemScale) > 0.001 then
+            item:SetScale(targetItemScale)
+            item:SetSize(itemSize, itemSize)
+        end
+
+        local curPt, curRel, curRelPt, curX, curY = item:GetPoint(1)
+        if curPt ~= anchorPoint or curRel ~= holder or curRelPt ~= anchorPoint
+            or math.abs((curX or 0) - xOffset) > 0.5 or math.abs((curY or 0) - yOffset) > 0.5 then
+            item:ClearAllPoints()
+            item:SetPoint(anchorPoint, holder, anchorPoint, xOffset, yOffset)
+        end
+    end
+
+    local capsEnabled = (AmelieDB == nil or AmelieDB.cdViewerEndCaps ~= false)
+    local showCaps = capsEnabled and (actualRows == 1) and (viewer:GetName() == "EssentialCooldownViewer")
+    UpdateCooldownViewerEndCaps(holder, showCaps)
 end
-end
-end
-if count == 0 then
-if IsFlying() or IsMounted() then
-return
-end
-UpdateCooldownViewerEndCaps(holder, false)
-if not inCombat then
-local fallbackW = (12 * itemSize) + (11 * cdPadding)
-holder:SetScale(scale)
-holder:SetSize(fallbackW, itemSize)
-if holder.config then
-ApplySavedHolderPosition(holder, holder.config)
-end
-end
-return
-end
-local actualRows = math.min(rows, count)
-local cols = math.ceil(count / actualRows)
-local totalWidth = (cols * itemSize) + ((cols - 1) * cdPadding)
-local totalHeight = (actualRows * itemSize) + ((actualRows - 1) * cdPadding)
-if not inCombat then
-local targetW = (tabID == "buffs") and ((12 * itemSize) + (11 * cdPadding)) or totalWidth
-if holder._lastScale ~= scale or holder._lastW ~= targetW or holder._lastH ~= totalHeight then
-holder._lastScale = scale
-holder._lastW = targetW
-holder._lastH = totalHeight
-holder:SetScale(scale)
-holder:SetSize(targetW, totalHeight)
-if holder.config then
-ApplySavedHolderPosition(holder, holder.config)
-end
-end
-end
-local centerBuffs = (tabID == "buffs") and (AmelieDB == nil or AmelieDB.centerBuffGrowth ~= false)
-local invertBuffs = (tabID == "buffs") and (AmelieDB and AmelieDB.invertBuffGrowth)
-local anchorPoint = invertBuffs and "BOTTOMLEFT" or "TOPLEFT"
-local yDir = invertBuffs and 1 or -1
-local holderW = holder:GetWidth() or totalWidth
-local targetItemScale = (tabID == "buffs") and 1 or scale
-for idx = 1, count do
-local item = activeItemsScratch[idx]
-local zeroIdx = idx - 1
-local row = math.floor(zeroIdx / cols)
-local col = zeroIdx % cols
-local xOffset = col * (itemSize + cdPadding)
-if centerBuffs then
-local itemsInThisRow = (row == actualRows - 1) and (count - (row * cols)) or cols
-local rowWidth = (itemsInThisRow * itemSize) + ((itemsInThisRow - 1) * cdPadding)
-xOffset = ((holderW - rowWidth) / 2) + xOffset
-end
-local yOffset = yDir * row * (itemSize + cdPadding)
--- Only re-apply C++ layout calls if scale, anchor, or coordinates changed
-if item._amelieScale ~= targetItemScale then
-item._amelieScale = targetItemScale
-item:SetScale(targetItemScale)
-item:SetSize(itemSize, itemSize)
-end
-if item._amelieAnchor ~= anchorPoint or item._amelieX ~= xOffset or item._amelieY ~= yOffset then
-item._amelieAnchor = anchorPoint
-item._amelieX = xOffset
-item._amelieY = yOffset
-item:ClearAllPoints()
-item:SetPoint(anchorPoint, holder, anchorPoint, xOffset, yOffset)
-end
-end
-local capsEnabled = (AmelieDB == nil or AmelieDB.cdViewerEndCaps ~= false)
-local showCaps = capsEnabled and (actualRows == 1) and (viewer:GetName() == "EssentialCooldownViewer")
-UpdateCooldownViewerEndCaps(holder, showCaps)
-end
+
+
 local function SyncCooldownViewerToActionBars(viewer, holder)
 if not viewer or not holder or viewer._AmelieSyncing then return end
 if EditModeManagerFrame and EditModeManagerFrame:IsShown() then return end
@@ -457,6 +467,11 @@ if next(queueFuncs) and not ns._cdSharedEventFrame then
                 for _, fn in pairs(queueFuncs) do
                     fn()
                 end
+                C_Timer.After(0.25, function()
+                    if Amelie_SyncAllCooldownViewers then
+                        Amelie_SyncAllCooldownViewers()
+                    end
+                end)
             end
         end)
         ns._cdSharedEventFrame = cdEventSync

@@ -123,7 +123,7 @@ end)
 local function CreatePQOptionsPanel()
     if pqOptionsFrame then return pqOptionsFrame end
     local f = CreateFrame("Frame", "AmelieOptionsFrame", UIParent, "BackdropTemplate")
-    f:SetSize(435, 510)
+    f:SetSize(435, 538)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
     f:SetMovable(true)
@@ -275,61 +275,99 @@ AmelieDB = AmelieDB or {}
 AmelieDB.thankBuffWhisper = val
 end,
 },
+{
+label = "|cff888888TBA|r",
+get = function() return false end,
+set = function() end,
+},
 }
 for idx, opt in ipairs(optionsList) do
-local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-cb:SetSize(22, 22)
-cb:SetPoint("TOPLEFT", 16, -16 - (idx * 27))
-cb.Text:SetText(opt.label)
-cb.Text:SetFontObject("GameFontHighlightSmall")
-cb:SetScript("OnClick", function(self)
-opt.set(self:GetChecked())
-end)
-cb.refresh = function(self)
-self:SetChecked(opt.get())
+    local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    cb:SetSize(22, 22)
+    cb:SetPoint("TOPLEFT", 16, -16 - (idx * 27))
+    cb.Text:SetText(opt.label)
+    cb.Text:SetFontObject("GameFontHighlightSmall")
+    local function updateColor(checked)
+        if checked then
+            cb.Text:SetTextColor(1, 1, 1)
+        else
+            cb.Text:SetTextColor(0.53, 0.53, 0.53)
+        end
+    end
+    cb:SetScript("OnClick", function(self)
+        local checked = self:GetChecked() and true or false
+        opt.set(checked)
+        updateColor(checked)
+    end)
+    cb.refresh = function(self)
+        local checked = opt.get() and true or false
+        self:SetChecked(checked)
+        updateColor(checked)
+    end
+    pqCheckboxes[idx] = cb
 end
-pqCheckboxes[idx] = cb
-end
+
 local wcCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    wcCheck:SetSize(22, 22)
-    wcCheck:SetPoint("TOPLEFT", 16, -424)
+wcCheck:SetSize(22, 22)
+wcCheck:SetPoint("TOPLEFT", 16, -451)
 local wcCheckLabel = wcCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 wcCheckLabel:SetPoint("LEFT", wcCheck, "RIGHT", 0, 0)
 wcCheckLabel:SetText("Enable War Supply Crate Tracker (/wc)")
+local function updateWcColor(checked)
+    if checked then
+        wcCheckLabel:SetTextColor(1, 1, 1)
+    else
+        wcCheckLabel:SetTextColor(0.53, 0.53, 0.53)
+    end
+end
 wcCheck.refresh = function(self)
-self:SetChecked(AmelieDB and AmelieDB.warCrateEnabled and true or false)
+    local checked = (AmelieDB and AmelieDB.warCrateEnabled) and true or false
+    self:SetChecked(checked)
+    updateWcColor(checked)
 end
 wcCheck:SetScript("OnClick", function(self)
-local enable = self:GetChecked() and true or false
-if Amelie_SetWarCrateEnabled then
-Amelie_SetWarCrateEnabled(enable)
-end
-PlaySound(850)
+    local enable = self:GetChecked() and true or false
+    if Amelie_SetWarCrateEnabled then
+        Amelie_SetWarCrateEnabled(enable)
+    end
+    updateWcColor(enable)
+    PlaySound(850)
 end)
+
 table.insert(pqCheckboxes, wcCheck)
 Amelie_RefreshWarCrateOptionCheckbox = function()
 if wcCheck and wcCheck.refresh then
 wcCheck:refresh()
 end
 end
+local function ExecuteSlashCommand(cmd)
+    local editBox = ChatFrame1EditBox or DEFAULT_CHAT_FRAME.editBox
+    if editBox and ChatEdit_SendText then
+        editBox:SetText(cmd)
+        ChatEdit_SendText(editBox)
+    end
+end
+
 local uiBtn = CreateBluePanelButton(f, 96, 24, "Unlock Bars", false)
 uiBtn:SetPoint("BOTTOMLEFT", 16, 14)
 uiBtn:SetScript("OnClick", function()
-f:Hide()
-if SlashCmdList["AmelieUI"] then SlashCmdList"AmelieUI" end
+    f:Hide()
+    ExecuteSlashCommand("/ui")
 end)
 local amelieBtn = CreateBluePanelButton(f, 96, 24, "Amelie", false)
 amelieBtn:SetPoint("LEFT", uiBtn, "RIGHT", 6, 0)
 amelieBtn:SetScript("OnClick", function()
-f:Hide()
-if SlashCmdList["AMELIEBUG"] then SlashCmdList"AMELIEBUG" end
+    PlaySoundFile(5520041, "Master")
+	PlaySoundFile(5520041, "Master")
 end)
+
 local kbBtn = CreateBluePanelButton(f, 96, 24, "Hover Keybind", true)
 kbBtn:SetPoint("LEFT", amelieBtn, "RIGHT", 6, 0)
 kbBtn:SetScript("OnClick", function()
-f:Hide()
-if SlashCmdList["AmelieKB"] then SlashCmdList"AmelieKB" end
+    f:Hide()
+    ExecuteSlashCommand("/kb")
 end)
+
 local framesBtn = CreateBluePanelButton(f, 96, 24, "Frames", false)
 framesBtn:SetPoint("LEFT", kbBtn, "RIGHT", 6, 0)
 framesBtn:SetScript("OnClick", function()

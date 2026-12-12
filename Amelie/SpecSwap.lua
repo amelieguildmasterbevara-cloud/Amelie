@@ -117,6 +117,10 @@ local function ExecuteQueuedEquipmentSet()
             end
         end)
     end
+
+    if Amelie_SyncAllCooldownViewers then
+        C_Timer.After(0.20, Amelie_SyncAllCooldownViewers)
+    end
 end
 
 local equipAfterCastFrame = CreateFrame("Frame")

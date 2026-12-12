@@ -175,7 +175,18 @@ local function OpenFramesPanel()
             lbl:SetPoint("LEFT", cb, "RIGHT", 6, 0)
             lbl:SetTextColor(0.92, 0.96, 1.0, 1)
             lbl:SetText(label)
-            cb:SetScript("OnClick", onClick)
+            cb.Label = lbl
+            cb.UpdateLabelColor = function(self)
+                if self:GetChecked() then
+                    self.Label:SetTextColor(0.92, 0.96, 1.0, 1)
+                else
+                    self.Label:SetTextColor(0.53, 0.53, 0.53, 1)
+                end
+            end
+            cb:SetScript("OnClick", function(self)
+                self:UpdateLabelColor()
+                if onClick then onClick(self) end
+            end)
             return cb
         end
 
@@ -235,10 +246,12 @@ local function OpenFramesPanel()
         backBtn:SetPoint("BOTTOMLEFT", 16, 14)
         backBtn:SetScript("OnClick", function()
             framesPanel:Hide()
-            if SlashCmdList["AmelieOPTIONS"] then
-                SlashCmdList["AmelieOPTIONS"]("")
-            elseif SlashCmdList["Amelie"] then
-                SlashCmdList["Amelie"]("options")
+            if SlashCmdList["AMELIEOPTIONS"] then
+                SlashCmdList["AMELIEOPTIONS"]("")
+            elseif SlashCmdList["AMELIE"] then
+                SlashCmdList["AMELIE"]("options")
+            elseif AmelieOptionsFrame then
+                AmelieOptionsFrame:Show()
             end
         end)
     end
@@ -250,6 +263,18 @@ local function OpenFramesPanel()
     framesPanel.targetGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideTargetGlow))
     framesPanel.mouseoverGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideMouseoverGlow))
     framesPanel.executeGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideExecuteGlow))
+
+    for _, cb in ipairs({
+        framesPanel.healthCB,
+        framesPanel.npcCB,
+        framesPanel.absorbCB,
+        framesPanel.targetGlowCB,
+        framesPanel.mouseoverGlowCB,
+        framesPanel.executeGlowCB,
+    }) do
+        cb:UpdateLabelColor()
+    end
+
     framesPanel:Show()
 end
 

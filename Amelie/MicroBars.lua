@@ -28,16 +28,18 @@ local function ApplyStanceBarVisibility()
 
     local hidden = ns.IsStanceBarHidden and ns.IsStanceBarHidden() and not ns.uiUnlocked and not ns.keybindMode
     if hidden then
-        holder:Hide()
         sb:SetAlpha(0)
         if not InCombatLockdown() then
+            holder:Hide()
             sb:Hide()
         end
     else
-        holder:Show()
         sb:SetAlpha(1)
-        if not InCombatLockdown() and (GetNumShapeshiftForms and GetNumShapeshiftForms() > 0 or ns.uiUnlocked or ns.keybindMode) then
-            sb:Show()
+        if not InCombatLockdown() then
+            holder:Show()
+            if (GetNumShapeshiftForms and GetNumShapeshiftForms() > 0) or ns.uiUnlocked or ns.keybindMode then
+                sb:Show()
+            end
         end
     end
 end
