@@ -1,0 +1,792 @@
+-- PositionPanel.lua: /ui position panel (CreatePositionPanel)
+-- (split from Amelie.lua, original lines 2217-2969)
+local addonName, ns = ...
+
+-- Shared from earlier files (see ns exports)
+local DEFAULT_ICON_SCALE = ns.DEFAULT_ICON_SCALE
+local DEFAULT_ICON_PADDING = ns.DEFAULT_ICON_PADDING
+local Amelie = ns.Amelie
+local selectorOrder = ns.selectorOrder
+local RoundDecimal = ns.RoundDecimal
+local FormatCleanNumber = ns.FormatCleanNumber
+local GetIconScalePercent = ns.GetIconScalePercent
+local GetIconPadding = ns.GetIconPadding
+local IsHoverFadeEnabled = ns.IsHoverFadeEnabled
+local IsBagBarHidden = ns.IsBagBarHidden
+local IsPetBarHidden = ns.IsPetBarHidden
+local GetBarCenterCoords = ns.GetBarCenterCoords
+local SetBarCenterCoords = ns.SetBarCenterCoords
+local RefreshButtonBackgrounds = ns.RefreshButtonBackgrounds
+local ApplyBar5Orientation = ns.ApplyBar5Orientation
+local ResizeAllAmelie = ns.ResizeAllAmelie
+local DEFAULT_CD_SCALE = ns.DEFAULT_CD_SCALE
+local DEFAULT_CD_PADDING = ns.DEFAULT_CD_PADDING
+local DEFAULT_CD_ROWS = ns.DEFAULT_CD_ROWS
+local GetCDViewerScalePercent = ns.GetCDViewerScalePercent
+local GetCDViewerPadding = ns.GetCDViewerPadding
+local GetCDViewerRows = ns.GetCDViewerRows
+local CAP_STYLES = ns.CAP_STYLES
+local GetCDCapStyleIndex = ns.GetCDCapStyleIndex
+local UpdateBuffTestPreview = ns.UpdateBuffTestPreview
+local CreateBluePanelButton = ns.CreateBluePanelButton
+local EnsureExtraBlueOutliner = ns.EnsureExtraBlueOutliner
+-- Shared mutable state accessed as ns.<name> in this file: Amelie_ApplyBar4PageDriver, Amelie_UpdateBar4BinderDriver, ToggleAmelieUI, buffTestCount, posPanel, selectedBarID
+
+local function CreatePositionPanel()
+    if ns.posPanel then return ns.posPanel end
+    local f = CreateFrame("Frame", "AmelieBarPosPanel", UIParent, "BackdropTemplate")
+    f:SetSize(720, 275)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    f:SetFrameStrata("DIALOG")
+    f:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        edgeSize = 1,
+    })
+    f:SetBackdropColor(0.05, 0.08, 0.12, 0.58)
+    f:SetBackdropBorderColor(0.28, 0.88, 0.94, 0.85)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetClampedToScreen(true)
+    f:Hide()
+
+    local topAccent = f:CreateTexture(nil, "ARTWORK")
+    topAccent:SetHeight(2)
+    topAccent:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    topAccent:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    topAccent:SetColorTexture(0.28, 0.88, 0.94, 0.95)
+
+    local divider = f:CreateTexture(nil, "ARTWORK")
+    divider:SetHeight(1)
+    divider:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -27)
+    divider:SetPoint("TOPRIGHT", f, "TOPRIGHT", -16, -27)
+    divider:SetColorTexture(0.28, 0.88, 0.94, 0.30)
+
+    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOP", f, "TOP", 0, -9)
+    title:SetText("|cff00ccffPositioning:|r |cffffffffBar 1|r")
+    f.TitleText = title
+
+    f.TabButtons = {}
+    for idx, id in ipairs(selectorOrder) do
+        local label = (id == "pet" and "Pet") or (id == "stance" and "Stance") or (id == "bags" and "Bags") or (id == "menu" and "Menu")
+            or (id == "lfg" and "LFG")
+            or (id == "essential" and "Ess CD")
+            or (id == "utility" and "Util CD")
+            or (id == "buffs" and "Buff CD")
+            or ("Bar " .. id)
+
+        local b = CreateBluePanelButton(f, 47, 20, label, false)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 12 + (idx - 1) * 49.5, -34)
+        b:SetScript("OnClick", function()
+            if Amelie[id] then
+                ns.selectedBarID = id
+                f.Refresh()
+                PlaySound(850)
+            end
+        end)
+        f.TabButtons[id] = b
+    end
+
+    local function CreateCoordRow(axisLabel, yOffset, isX)
+        local lbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        lbl:SetPoint("TOPLEFT", f, "TOPLEFT", 24, yOffset - 4)
+        lbl:SetText("|cffb8ecff" .. axisLabel .. "|r")
+
+        local minusBtn = CreateBluePanelButton(f, 24, 22, "-", false)
+        minusBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 110, yOffset)
+
+        local edit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+        edit:SetSize(64, 22)
+        edit:SetPoint("LEFT", minusBtn, "RIGHT", 8, 0)
+        edit:SetAutoFocus(false)
+        edit:SetJustifyH("CENTER")
+
+        local plusBtn = CreateBluePanelButton(f, 24, 22, "+", false)
+        plusBtn:SetPoint("LEFT", edit, "RIGHT", 6, 0)
+
+        local function ApplyDelta(delta)
+            local bar = Amelie[ns.selectedBarID]
+            if not bar then return end
+            local cx, cy = GetBarCenterCoords(bar)
+            if isX then
+                SetBarCenterCoords(bar, cx + delta, cy)
+            else
+                SetBarCenterCoords(bar, cx, cy + delta)
+            end
+            f.Refresh()
+        end
+
+        minusBtn:SetScript("OnClick", function()
+            ApplyDelta(IsShiftKeyDown() and -10 or -1)
+        end)
+        plusBtn:SetScript("OnClick", function()
+            ApplyDelta(IsShiftKeyDown() and 10 or 1)
+        end)
+        edit:SetScript("OnEnterPressed", function(self)
+            self:ClearFocus()
+            local val = tonumber(self:GetText())
+            local bar = Amelie[ns.selectedBarID]
+            if val and bar then
+                local cx, cy = GetBarCenterCoords(bar)
+                if isX then
+                    SetBarCenterCoords(bar, val, cy)
+                else
+                    SetBarCenterCoords(bar, cx, val)
+                end
+            end
+            f.Refresh()
+        end)
+        edit:SetScript("OnEscapePressed", function(self)
+            self:ClearFocus()
+            f.Refresh()
+        end)
+        return edit
+    end
+
+    f.EditX = CreateCoordRow("X (Left/Right):", -66, true)
+    f.EditY = CreateCoordRow("Y (Down/Up):", -96, false)
+
+    local sizeLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    sizeLbl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -138, -70)
+    sizeLbl:SetText("|cffb8ecffIcon Size %:|r")
+
+    local sizeMinus = CreateBluePanelButton(f, 22, 22, "-", false)
+    sizeMinus:SetPoint("LEFT", sizeLbl, "RIGHT", 6, 0)
+
+    local sizeEdit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    sizeEdit:SetSize(52, 22)
+    sizeEdit:SetPoint("LEFT", sizeMinus, "RIGHT", 6, 0)
+    sizeEdit:SetAutoFocus(false)
+    sizeEdit:SetJustifyH("CENTER")
+    f.SizeEdit = sizeEdit
+
+    local sizePlus = CreateBluePanelButton(f, 22, 22, "+", false)
+    sizePlus:SetPoint("LEFT", sizeEdit, "RIGHT", 6, 0)
+
+        local function IsCDViewerTabSelected()
+        return ns.selectedBarID == "essential" or ns.selectedBarID == "utility" or ns.selectedBarID == "buffs"
+    end
+
+    local function AdjustIconScale(dir)
+        local step = IsControlKeyDown() and 0.1 or (IsShiftKeyDown() and 5 or 1)
+        AmelieDB = AmelieDB or {}
+        if IsCDViewerTabSelected() then
+            local nextVal = RoundDecimal(GetCDViewerScalePercent(ns.selectedBarID) + (dir * step), 2)
+            local clamped = math.max(30, math.min(250, nextVal))
+            if ns.selectedBarID == "utility" then
+                AmelieDB.utilViewerScale = clamped
+            elseif ns.selectedBarID == "buffs" then
+                AmelieDB.buffViewerScale = clamped
+            else
+                AmelieDB.essViewerScale = clamped
+            end
+            if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+        else
+            local nextVal = RoundDecimal(GetIconScalePercent() + (dir * step), 2)
+            AmelieDB.iconScalePercent = math.max(30, math.min(250, nextVal))
+            ResizeAllAmelie()
+        end
+        f.Refresh()
+        PlaySound(850)
+    end
+
+    sizeMinus:SetScript("OnClick", function() AdjustIconScale(-1) end)
+    sizePlus:SetScript("OnClick", function() AdjustIconScale(1) end)
+    sizeEdit:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local raw = self:GetText():gsub("%%", "")
+        local val = tonumber(raw)
+        if val then
+            AmelieDB = AmelieDB or {}
+            local clamped = math.max(30, math.min(250, RoundDecimal(val, 2)))
+            if IsCDViewerTabSelected() then
+                if ns.selectedBarID == "utility" then
+                AmelieDB.utilViewerScale = clamped
+            elseif ns.selectedBarID == "buffs" then
+                AmelieDB.buffViewerScale = clamped
+            else
+                AmelieDB.essViewerScale = clamped
+            end
+                if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+            else
+                AmelieDB.iconScalePercent = clamped
+                ResizeAllAmelie()
+            end
+        end
+        f.Refresh()
+        PlaySound(850)
+    end)
+    sizeEdit:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        f.Refresh()
+    end)
+
+    local padLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    padLbl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -138, -100)
+    padLbl:SetText("|cffb8ecffIcon Padding:|r")
+
+    local padMinus = CreateBluePanelButton(f, 22, 22, "-", false)
+    padMinus:SetPoint("LEFT", padLbl, "RIGHT", 6, 0)
+
+    local padEdit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    padEdit:SetSize(52, 22)
+    padEdit:SetPoint("LEFT", padMinus, "RIGHT", 6, 0)
+    padEdit:SetAutoFocus(false)
+    padEdit:SetJustifyH("CENTER")
+    f.PadEdit = padEdit
+
+    local padPlus = CreateBluePanelButton(f, 22, 22, "+", false)
+    padPlus:SetPoint("LEFT", padEdit, "RIGHT", 6, 0)
+
+    local function AdjustIconPadding(dir)
+        local step = IsControlKeyDown() and 0.1 or (IsShiftKeyDown() and 2 or 0.5)
+        AmelieDB = AmelieDB or {}
+        if IsCDViewerTabSelected() then
+            local nextVal = RoundDecimal(GetCDViewerPadding() + (dir * step), 2)
+            AmelieDB.cdViewerPadding = math.max(-6, math.min(24, nextVal))
+            if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+        else
+            local nextVal = RoundDecimal(GetIconPadding() + (dir * step), 2)
+            AmelieDB.iconPadding = math.max(-6, math.min(24, nextVal))
+            ResizeAllAmelie()
+        end
+        f.Refresh()
+        PlaySound(850)
+    end
+
+    padMinus:SetScript("OnClick", function() AdjustIconPadding(-1) end)
+    padPlus:SetScript("OnClick", function() AdjustIconPadding(1) end)
+    padEdit:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local val = tonumber(self:GetText())
+        if val then
+            AmelieDB = AmelieDB or {}
+            local clamped = math.max(-6, math.min(24, RoundDecimal(val, 2)))
+            if IsCDViewerTabSelected() then
+                AmelieDB.cdViewerPadding = clamped
+                if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+            else
+                AmelieDB.iconPadding = clamped
+                ResizeAllAmelie()
+            end
+        end
+        f.Refresh()
+        PlaySound(850)
+    end)
+
+padEdit:SetScript("OnEscapePressed", function(self)
+self:ClearFocus()
+f.Refresh()
+end)
+local precisionHint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+precisionHint:SetPoint("TOPRIGHT", f, "TOPRIGHT", -22, -124)
+precisionHint:SetText("|cff7fc8deClick: 1% / 0.5   |   Ctrl: 0.1   |   Shift: 5% / 2|r")
+local hoverCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+hoverCheck:SetSize(24, 24)
+hoverCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -138)
+local hoverLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+hoverLabel:SetPoint("LEFT", hoverCheck, "RIGHT", 4, 0)
+hoverLabel:SetText("|cffffffffMouseover-Only (Invisible until hovered)|r")
+hoverCheck:SetScript("OnClick", function(self)
+local bar = Amelie[ns.selectedBarID]
+if not bar or not bar.config.canHoverFade then return end
+AmelieDB = AmelieDB or {}
+AmelieDB.barHoverOnly = AmelieDB.barHoverOnly or {}
+AmelieDB.barHoverOnly[ns.selectedBarID] = self:GetChecked() and true or false
+PlaySound(850)
+end)
+f.HoverCheck = hoverCheck
+f.HoverLabel = hoverLabel
+local hideCompleteCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+hideCompleteCheck:SetSize(24, 24)
+hideCompleteCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -164)
+local hideCompleteLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+hideCompleteLabel:SetPoint("LEFT", hideCompleteCheck, "RIGHT", 4, 0)
+hideCompleteLabel:SetText("|cffffffffRemove Completely (Hidden even on hover)|r")
+hideCompleteCheck:SetScript("OnClick", function(self)
+local checked = self:GetChecked() and true or false
+AmelieDB = AmelieDB or {}
+if ns.selectedBarID == "bags" then
+AmelieDB.hideBagBar = checked
+elseif ns.selectedBarID == "pet" then
+AmelieDB.hidePetBar = checked
+elseif ns.selectedBarID == "stance" then
+AmelieDB.hideStanceBar = checked
+if ns.ApplyStanceBarVisibility then ns.ApplyStanceBarVisibility() end
+end
+PlaySound(850)
+end)
+f.HideCompleteCheck = hideCompleteCheck
+    f.HideCompleteLabel = hideCompleteLabel
+
+    local bar4StanceCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    bar4StanceCheck:SetSize(24, 24)
+    bar4StanceCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -138)
+    local bar4StanceLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    bar4StanceLabel:SetPoint("LEFT", bar4StanceCheck, "RIGHT", 4, 0)
+    bar4StanceLabel:SetText("|cffffffffStance / Form / Stealth Paging|r")
+    bar4StanceCheck:SetScript("OnClick", function(self)
+        if InCombatLockdown() then
+            self:SetChecked(AmelieDB and AmelieDB.bar4StancePaging or false)
+            print("|cffff0000Cannot change paging settings while in combat!|r")
+            return
+        end
+        local checked = self:GetChecked() and true or false
+        AmelieDB = AmelieDB or {}
+        AmelieDB.bar4StancePaging = checked
+        local bar4 = Amelie[4]
+      if bar4 and ns.Amelie_ApplyBar4PageDriver then
+          ns.Amelie_ApplyBar4PageDriver(bar4)
+      end
+        if ns.Amelie_UpdateBar4BinderDriver then
+            ns.Amelie_UpdateBar4BinderDriver()
+        end
+        PlaySound(850)
+    end)
+    f.Bar4StanceCheck = bar4StanceCheck
+    f.Bar4StanceLabel = bar4StanceLabel
+
+    local bar4SkyCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    bar4SkyCheck:SetSize(24, 24)
+    bar4SkyCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -164)
+    local bar4SkyLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    bar4SkyLabel:SetPoint("LEFT", bar4SkyCheck, "RIGHT", 4, 0)
+    bar4SkyLabel:SetText("|cffffffffSkyriding Bar Paging (Mirrors 1-6)|r")
+    bar4SkyCheck:SetScript("OnClick", function(self)
+        if InCombatLockdown() then
+            self:SetChecked(AmelieDB and AmelieDB.bar4SkyridingPaging or false)
+            print("|cffff0000Cannot change paging settings while in combat!|r")
+            return
+        end
+        local checked = self:GetChecked() and true or false
+        AmelieDB = AmelieDB or {}
+        AmelieDB.bar4SkyridingPaging = checked
+        local bar4 = Amelie[4]
+      if bar4 and ns.Amelie_ApplyBar4PageDriver then
+          ns.Amelie_ApplyBar4PageDriver(bar4)
+      end
+        if ns.Amelie_UpdateBar4BinderDriver then
+            ns.Amelie_UpdateBar4BinderDriver()
+        end
+        PlaySound(850)
+    end)
+    f.Bar4SkyCheck = bar4SkyCheck
+    f.Bar4SkyLabel = bar4SkyLabel
+
+    local bar5FlipCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    bar5FlipCheck:SetSize(24, 24)
+    bar5FlipCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -138)
+    local bar5FlipLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    bar5FlipLabel:SetPoint("LEFT", bar5FlipCheck, "RIGHT", 4, 0)
+    bar5FlipLabel:SetText("|cffffffffHorizontal Orientation (Flip 90°)|r")
+    bar5FlipCheck:SetScript("OnClick", function(self)
+        if InCombatLockdown() then
+            self:SetChecked(AmelieDB and AmelieDB.bar5Horizontal or false)
+            print("|cffff0000Cannot flip bar orientation while in combat!|r")
+            return
+        end
+        local checked = self:GetChecked() and true or false
+        AmelieDB = AmelieDB or {}
+        AmelieDB.bar5Horizontal = checked
+        ApplyBar5Orientation()
+        PlaySound(850)
+    end)
+    f.Bar5FlipCheck = bar5FlipCheck
+    f.Bar5FlipLabel = bar5FlipLabel
+
+    local cdCapsCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    cdCapsCheck:SetSize(24, 24)
+    cdCapsCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -138)
+    local cdCapsLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    cdCapsLabel:SetPoint("LEFT", cdCapsCheck, "RIGHT", 4, 0)
+    cdCapsLabel:SetText("|cffffffffShow End-Cap Art (1 Row)|r")
+    cdCapsCheck:SetScript("OnClick", function(self)
+        local checked = self:GetChecked() and true or false
+        AmelieDB = AmelieDB or {}
+        AmelieDB.cdViewerEndCaps = checked
+        if Amelie_SyncAllCooldownViewers then
+            Amelie_SyncAllCooldownViewers()
+        end
+        PlaySound(850)
+    end)
+        local cdCapStyleBtn = CreateBluePanelButton(f, 150, 22, "Style: Faction Auto", false)
+    cdCapStyleBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -196)
+    cdCapStyleBtn:SetScript("OnClick", function()
+        AmelieDB = AmelieDB or {}
+        local nextIdx = (GetCDCapStyleIndex() % #CAP_STYLES) + 1
+        AmelieDB.cdViewerCapStyle = CAP_STYLES[nextIdx].id
+        if Amelie_SyncAllCooldownViewers then
+            Amelie_SyncAllCooldownViewers()
+        end
+        f.Refresh()
+        PlaySound(850)
+    end)
+
+    f.CDCapsCheck = cdCapsCheck
+    f.CDCapsLabel = cdCapsLabel
+    f.CDCapStyleBtn = cdCapStyleBtn
+
+    local buffCenterCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    buffCenterCheck:SetSize(24, 24)
+    buffCenterCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -138)
+    local buffCenterLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    buffCenterLabel:SetPoint("LEFT", buffCenterCheck, "RIGHT", 4, 0)
+    buffCenterLabel:SetText("|cffffffffExpand Buffs Outward (Centered)|r")
+    buffCenterCheck:SetScript("OnClick", function(self)
+        AmelieDB = AmelieDB or {}
+        AmelieDB.centerBuffGrowth = self:GetChecked() and true or false
+        if Amelie_SyncAllCooldownViewers then
+            Amelie_SyncAllCooldownViewers()
+        end
+        PlaySound(850)
+    end)
+    f.BuffCenterCheck = buffCenterCheck
+    f.BuffCenterLabel = buffCenterLabel
+
+    local buffInvertCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    buffInvertCheck:SetSize(24, 24)
+    buffInvertCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 265, -138)
+    local buffInvertLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    buffInvertLabel:SetPoint("LEFT", buffInvertCheck, "RIGHT", 4, 0)
+    buffInvertLabel:SetText("|cffffffffGrow Rows Upward|r")
+    buffInvertCheck:SetScript("OnClick", function(self)
+        AmelieDB = AmelieDB or {}
+        AmelieDB.invertBuffGrowth = self:GetChecked() and true or false
+        if Amelie_SyncAllCooldownViewers then
+            Amelie_SyncAllCooldownViewers()
+        end
+        PlaySound(850)
+    end)
+    f.BuffInvertCheck = buffInvertCheck
+    f.BuffInvertLabel = buffInvertLabel
+
+    local buffDefaultCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    buffDefaultCheck:SetSize(24, 24)
+    buffDefaultCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -164)
+    local buffDefaultLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    buffDefaultLabel:SetPoint("LEFT", buffDefaultCheck, "RIGHT", 4, 0)
+    buffDefaultLabel:SetText("|cffffffffUse Default WoW Buff Location|r")
+    buffDefaultCheck:SetScript("OnClick", function(self)
+        if InCombatLockdown() then
+            self:SetChecked(AmelieDB and AmelieDB.buffDefaultPos or false)
+            print("|cffff0000Cannot change buff anchor while in combat!|r")
+            return
+        end
+        AmelieDB = AmelieDB or {}
+        AmelieDB.buffDefaultPos = self:GetChecked() and true or false
+        if AmelieDB.buffDefaultPos and BuffIconCooldownViewer and BuffIconCooldownViewer.Layout then
+            BuffIconCooldownViewer:Layout()
+        elseif Amelie_SyncAllCooldownViewers then
+            Amelie_SyncAllCooldownViewers()
+        end
+        f.Refresh()
+        PlaySound(850)
+    end)
+    f.BuffDefaultCheck = buffDefaultCheck
+    f.BuffDefaultLabel = buffDefaultLabel
+
+    local buffTest4Btn = CreateBluePanelButton(f, 70, 22, "Test 4", false)
+    buffTest4Btn:SetPoint("LEFT", buffDefaultLabel, "RIGHT", 14, 0)
+    buffTest4Btn:SetScript("OnClick", function()
+        ns.buffTestCount = 4
+        UpdateBuffTestPreview()
+        f.Refresh()
+        PlaySound(850)
+    end)
+    f.BuffTest4Btn = buffTest4Btn
+
+    local buffTest5Btn = CreateBluePanelButton(f, 70, 22, "Test 5", false)
+    buffTest5Btn:SetPoint("LEFT", buffTest4Btn, "RIGHT", 6, 0)
+    buffTest5Btn:SetScript("OnClick", function()
+        ns.buffTestCount = 5
+        UpdateBuffTestPreview()
+        f.Refresh()
+        PlaySound(850)
+    end)
+    f.BuffTest5Btn = buffTest5Btn
+
+    local buffExitTestBtn = CreateBluePanelButton(f, 115, 22, "Exit Test Mode", false)
+    buffExitTestBtn:SetPoint("LEFT", buffTest5Btn, "RIGHT", 6, 0)
+    buffExitTestBtn:SetScript("OnClick", function()
+        ns.buffTestCount = 0
+        UpdateBuffTestPreview()
+        f.Refresh()
+        PlaySound(850)
+    end)
+    f.BuffExitTestBtn = buffExitTestBtn
+
+    local centerBtn = CreateBluePanelButton(f, 96, 22, "Center X (0)", false)
+
+centerBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -196)
+centerBtn:SetScript("OnClick", function()
+local bar = Amelie[ns.selectedBarID]
+if bar then
+local _, cy = GetBarCenterCoords(bar)
+SetBarCenterCoords(bar, 0, cy)
+f.Refresh()
+PlaySound(850)
+end
+end)
+    local cdRowLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    cdRowLbl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -138, -152)
+    cdRowLbl:SetText("|cffb8ecffCD Rows:|r")
+
+    local cdRowMinus = CreateBluePanelButton(f, 22, 22, "-", false)
+    cdRowMinus:SetPoint("LEFT", cdRowLbl, "RIGHT", 6, 0)
+
+    local cdRowEdit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    cdRowEdit:SetSize(52, 22)
+    cdRowEdit:SetPoint("LEFT", cdRowMinus, "RIGHT", 6, 0)
+    cdRowEdit:SetAutoFocus(false)
+    cdRowEdit:SetJustifyH("CENTER")
+
+    local cdRowPlus = CreateBluePanelButton(f, 22, 22, "+", false)
+    cdRowPlus:SetPoint("LEFT", cdRowEdit, "RIGHT", 6, 0)
+
+    local function AdjustCDRows(dir)
+        AmelieDB = AmelieDB or {}
+        local nextVal = math.max(1, math.min(4, math.floor(GetCDViewerRows() + dir)))
+        AmelieDB.cdViewerRows = nextVal
+        if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+        f.Refresh()
+        PlaySound(850)
+    end
+
+    cdRowMinus:SetScript("OnClick", function() AdjustCDRows(-1) end)
+    cdRowPlus:SetScript("OnClick", function() AdjustCDRows(1) end)
+    cdRowEdit:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local val = tonumber(self:GetText())
+        if val then
+            AmelieDB = AmelieDB or {}
+            AmelieDB.cdViewerRows = math.max(1, math.min(4, math.floor(val)))
+            if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+        end
+        f.Refresh()
+        PlaySound(850)
+    end)
+    cdRowEdit:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        f.Refresh()
+    end)
+
+    f.CDRowLbl = cdRowLbl
+    f.CDRowMinus = cdRowMinus
+    f.CDRowEdit = cdRowEdit
+    f.CDRowPlus = cdRowPlus
+
+local resetSizeBtn = CreateBluePanelButton(f, 116, 22, "Reset 91% / -3.5", false)
+resetSizeBtn:SetPoint("LEFT", centerBtn, "RIGHT", 8, 0)
+resetSizeBtn:SetScript("OnClick", function()
+    AmelieDB = AmelieDB or {}
+    if IsCDViewerTabSelected() then
+        if ns.selectedBarID == "utility" then
+            AmelieDB.utilViewerScale = DEFAULT_CD_SCALE
+        elseif ns.selectedBarID == "buffs" then
+            AmelieDB.buffViewerScale = DEFAULT_CD_SCALE
+        else
+            AmelieDB.essViewerScale = DEFAULT_CD_SCALE
+        end
+        AmelieDB.cdViewerPadding = DEFAULT_CD_PADDING
+        AmelieDB.cdViewerRows = DEFAULT_CD_ROWS
+        if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+    else
+        AmelieDB.iconScalePercent = DEFAULT_ICON_SCALE
+        AmelieDB.iconPadding = DEFAULT_ICON_PADDING
+        ResizeAllAmelie()
+    end
+    f.Refresh()
+    PlaySound(850)
+end)
+
+local bgCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+bgCheck:SetSize(24, 24)
+bgCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 305, -170)
+local bgLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+bgLabel:SetPoint("LEFT", bgCheck, "RIGHT", 4, 0)
+bgLabel:SetText("|cffffffffButton Backgrounds|r")
+bgCheck:SetScript("OnClick", function(self)
+AmelieDB = AmelieDB or {}
+AmelieDB.hideButtonBG = not self:GetChecked()
+RefreshButtonBackgrounds()
+PlaySound(850)
+end)
+f.BGCheck = bgCheck
+local lockBtn = CreateBluePanelButton(f, 134, 24, "Lock Bars (/ui)", true)
+lockBtn:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
+lockBtn:SetScript("OnClick", function()
+if ns.ToggleAmelieUI then
+ns.ToggleAmelieUI()
+end
+end)
+f.Refresh = function()
+if not f:IsShown() then return end
+local bar = Amelie[ns.selectedBarID]
+if not bar then return end
+for id, btn in pairs(f.TabButtons) do
+if id == ns.selectedBarID then
+btn.isSelectedTab = true
+btn:SetBackdropColor(0.20, 0.72, 0.88, 0.92)
+btn:SetBackdropBorderColor(0.55, 0.98, 1.00, 1.00)
+else
+btn.isSelectedTab = false
+btn:SetBackdropColor(unpack(btn.baseBG))
+btn:SetBackdropBorderColor(unpack(btn.baseBR))
+end
+end
+for id, b in pairs(Amelie) do
+EnsureExtraBlueOutliner(b.DragOverlay)
+if id == ns.selectedBarID then
+b.DragOverlay:SetBackdropColor(0.15, 0.72, 0.96, 0.34)
+b.DragOverlay:SetBackdropBorderColor(0.45, 0.96, 1.00, 1.00)
+b.DragOverlay.InnerOutline:SetBackdropBorderColor(0.75, 0.99, 1.00, 0.95)
+b.DragOverlay.InnerOutline:Show()
+for _, dot in ipairs(b.DragOverlay.CornerDots) do
+dot:Show()
+end
+else
+b.DragOverlay:SetBackdropColor(0.08, 0.45, 0.72, 0.22)
+b.DragOverlay:SetBackdropBorderColor(0.28, 0.88, 0.94, 0.70)
+b.DragOverlay.InnerOutline:Hide()
+for _, dot in ipairs(b.DragOverlay.CornerDots) do
+dot:Hide()
+end
+end
+end
+f.TitleText:SetText("|cff00ccffPositioning:|r |cffffffff" .. bar.config.label .. "|r")
+if not f.SizeEdit:HasFocus() then
+    local val = IsCDViewerTabSelected() and GetCDViewerScalePercent(ns.selectedBarID) or GetIconScalePercent()
+    f.SizeEdit:SetText(FormatCleanNumber(val))
+end
+if not f.PadEdit:HasFocus() then
+    local val = IsCDViewerTabSelected() and GetCDViewerPadding() or GetIconPadding()
+    f.PadEdit:SetText(FormatCleanNumber(val))
+end
+
+local x, y = GetBarCenterCoords(bar)
+if not f.EditX:HasFocus() then
+f.EditX:SetText(tostring(x))
+end
+if not f.EditY:HasFocus() then
+f.EditY:SetText(tostring(y))
+end
+if bar.config.canHoverFade then
+f.HoverCheck:Show()
+f.HoverLabel:Show()
+f.HoverCheck:SetChecked(IsHoverFadeEnabled(bar))
+else
+f.HoverCheck:Hide()
+f.HoverLabel:Hide()
+end
+if bar.config.canHideCompletely then
+f.HideCompleteCheck:ClearAllPoints()
+if bar.config.canHoverFade then
+f.HideCompleteCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -164)
+else
+f.HideCompleteCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -138)
+end
+f.HideCompleteCheck:Show()
+f.HideCompleteLabel:Show()
+if ns.selectedBarID == "bags" then
+f.HideCompleteCheck:SetChecked(IsBagBarHidden())
+elseif ns.selectedBarID == "pet" then
+f.HideCompleteCheck:SetChecked(IsPetBarHidden())
+elseif ns.selectedBarID == "stance" then
+f.HideCompleteCheck:SetChecked(ns.IsStanceBarHidden and ns.IsStanceBarHidden() or false)
+end
+        else
+            f.HideCompleteCheck:Hide()
+            f.HideCompleteLabel:Hide()
+        end
+        if ns.selectedBarID == 4 then
+            f.Bar4StanceCheck:Show()
+            f.Bar4StanceLabel:Show()
+            f.Bar4StanceCheck:SetChecked(AmelieDB and AmelieDB.bar4StancePaging or false)
+            f.Bar4SkyCheck:Show()
+            f.Bar4SkyLabel:Show()
+            f.Bar4SkyCheck:SetChecked(AmelieDB and AmelieDB.bar4SkyridingPaging or false)
+        else
+            f.Bar4StanceCheck:Hide()
+            f.Bar4StanceLabel:Hide()
+            f.Bar4SkyCheck:Hide()
+            f.Bar4SkyLabel:Hide()
+        end
+        if ns.selectedBarID == 5 then
+            f.Bar5FlipCheck:Show()
+            f.Bar5FlipLabel:Show()
+            f.Bar5FlipCheck:SetChecked(AmelieDB and AmelieDB.bar5Horizontal or false)
+        else
+            f.Bar5FlipCheck:Hide()
+            f.Bar5FlipLabel:Hide()
+        end
+                if ns.selectedBarID == "essential" then
+            f.CDCapsCheck:Show()
+            f.CDCapsLabel:Show()
+            f.CDCapStyleBtn:Show()
+            f.CDCapsCheck:SetChecked(AmelieDB == nil or AmelieDB.cdViewerEndCaps ~= false)
+            f.CDCapStyleBtn:SetText(CAP_STYLES[GetCDCapStyleIndex()].label)
+        else
+            f.CDCapsCheck:Hide()
+            f.CDCapsLabel:Hide()
+            f.CDCapStyleBtn:Hide()
+        end
+
+        if ns.selectedBarID == "buffs" then
+            f.BuffCenterCheck:Show()
+            f.BuffCenterLabel:Show()
+            f.BuffCenterCheck:SetChecked(AmelieDB == nil or AmelieDB.centerBuffGrowth ~= false)
+            f.BuffInvertCheck:Show()
+            f.BuffInvertLabel:Show()
+            f.BuffInvertCheck:SetChecked(AmelieDB and AmelieDB.invertBuffGrowth or false)
+            f.BuffDefaultCheck:Show()
+            f.BuffDefaultLabel:Show()
+            f.BuffDefaultCheck:SetChecked(AmelieDB and AmelieDB.buffDefaultPos or false)
+
+            f.BuffTest4Btn:Show()
+            f.BuffTest5Btn:Show()
+            f.BuffTest4Btn.Label:SetText(ns.buffTestCount == 4 and "|cff00ff66Test 4|r" or "|cffffffffTest 4|r")
+            f.BuffTest5Btn.Label:SetText(ns.buffTestCount == 5 and "|cff00ff66Test 5|r" or "|cffffffffTest 5|r")
+
+            if ns.buffTestCount > 0 then
+                f.BuffExitTestBtn:Show()
+            else
+                f.BuffExitTestBtn:Hide()
+            end
+        else
+            f.BuffCenterCheck:Hide()
+            f.BuffCenterLabel:Hide()
+            f.BuffInvertCheck:Hide()
+            f.BuffInvertLabel:Hide()
+            f.BuffDefaultCheck:Hide()
+            f.BuffDefaultLabel:Hide()
+            f.BuffTest4Btn:Hide()
+            f.BuffTest5Btn:Hide()
+            f.BuffExitTestBtn:Hide()
+        end
+
+        if IsCDViewerTabSelected() then
+            f.CDRowLbl:Show()
+            f.CDRowMinus:Show()
+            f.CDRowEdit:Show()
+            f.CDRowPlus:Show()
+            if not f.CDRowEdit:HasFocus() then
+                f.CDRowEdit:SetText(tostring(GetCDViewerRows()))
+            end
+        else
+            f.CDRowLbl:Hide()
+            f.CDRowMinus:Hide()
+            f.CDRowEdit:Hide()
+            f.CDRowPlus:Hide()
+        end
+
+        f.BGCheck:SetChecked(not (AmelieDB and AmelieDB.hideButtonBG))
+    end
+
+ns.posPanel = f
+return f
+end
+ns.CreatePositionPanel = CreatePositionPanel
