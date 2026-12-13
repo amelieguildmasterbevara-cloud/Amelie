@@ -1,18 +1,26 @@
--- RaidFrames.lua: Faded-Glass Party & Raid Frames (No Resource Bar, Energy-Deflector Absorbs, Dispellable Debuffs & Test Preview)
+-- RaidFrames.lua: Independent Faded-Glass Party & Raid Frames (No Resource Bar, Energy-Deflector Absorbs, Shared Dispellable Debuffs & Test Preview)
 local addonName, ns = ...
 
+local DEFAULT_PARTY_CELL_W = 120
+local DEFAULT_PARTY_CELL_H = 38
 local DEFAULT_RAID_CELL_W = 92
 local DEFAULT_RAID_CELL_H = 32
 local CELL_GAP = 3
+local MAX_PARTY_CELLS = 5
 local MAX_COLS = 5
-local MAX_ROWS = 8
-local MAX_CELLS = 40
+local MAX_RAID_CELLS = 40
 
+ns.DEFAULT_PARTY_CELL_W = DEFAULT_PARTY_CELL_W
+ns.DEFAULT_PARTY_CELL_H = DEFAULT_PARTY_CELL_H
 ns.DEFAULT_RAID_CELL_W = DEFAULT_RAID_CELL_W
 ns.DEFAULT_RAID_CELL_H = DEFAULT_RAID_CELL_H
 
+local partyHolder = nil
 local raidHolder = nil
+local partyCells = {}
 local raidCells = {}
+
+ns.partyFrameTestMode = false
 ns.raidFrameTestMode = false
 
 local DEBUFF_TYPE_COLORS = {
@@ -59,7 +67,6 @@ local function IsDispellableOnlyEnabled()
     return AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false
 end
 
--- Returns a lookup table of dispel types the player's current class/spec can cleanse
 local function GetPlayerDispelCapabilities()
     local _, classFile = UnitClass("player")
     local spec = GetSpecialization and GetSpecialization()
@@ -68,44 +75,32 @@ local function GetPlayerDispelCapabilities()
     if classFile == "MONK" then
         canDispel.Poison = true
         canDispel.Disease = true
-        if spec == 2 then -- Mistweaver
-            canDispel.Magic = true
-        end
+        if spec == 2 then canDispel.Magic = true end
     elseif classFile == "PRIEST" then
         canDispel.Magic = true
-        if spec == 1 or spec == 2 then -- Discipline / Holy
-            canDispel.Disease = true
-        end
+        if spec == 1 or spec == 2 then canDispel.Disease = true end
     elseif classFile == "PALADIN" then
         canDispel.Poison = true
         canDispel.Disease = true
-        if spec == 1 then -- Holy
-            canDispel.Magic = true
-        end
+        if spec == 1 then canDispel.Magic = true end
     elseif classFile == "SHAMAN" then
         canDispel.Curse = true
-        if spec == 3 then -- Restoration
-            canDispel.Magic = true
-        end
+        if spec == 3 then canDispel.Magic = true end
     elseif classFile == "DRUID" then
         canDispel.Curse = true
         canDispel.Poison = true
-        if spec == 4 then -- Restoration
-            canDispel.Magic = true
-        end
+        if spec == 4 then canDispel.Magic = true end
     elseif classFile == "MAGE" then
         canDispel.Curse = true
     elseif classFile == "EVOKER" then
         canDispel.Poison = true
-        if spec == 2 then -- Preservation
-            canDispel.Magic = true
-        end
-        if IsPlayerSpell and IsPlayerSpell(374251) then -- Cauterizing Flame
+        if spec == 2 then canDispel.Magic = true end
+        if IsPlayerSpell and IsPlayerSpell(374251) then
             canDispel.Curse = true
             canDispel.Disease = true
         end
     elseif classFile == "WARLOCK" then
-        if IsSpellKnown and IsSpellKnown(89808, true) then -- Imp Singe Magic
+        if IsSpellKnown and IsSpellKnown(89808, true) then
             canDispel.Magic = true
         end
     end
@@ -181,9 +176,8 @@ local function AttachEnergyDeflectorAbsorb(hb)
     return sb
 end
 
-local function CreateRaidCell(index, holder)
-    -- Pure SecureUnitButtonTemplate kept always shown (Visual alpha toggled to avoid SecureStateDriver taint in 12.1.7)
-    local cell = CreateFrame("Button", "AmelieRaidCell" .. index, UIParent, "SecureUnitButtonTemplate")
+local function CreateGroupCell(globalName)
+    local cell = CreateFrame("Button", globalName, UIParent, "SecureUnitButtonTemplate")
     cell:SetFrameStrata("LOW")
     cell:SetAttribute("*type1", "target")
     cell:SetAttribute("*type2", "togglemenu")
@@ -208,7 +202,6 @@ local function CreateRaidCell(index, holder)
     topSheen:SetPoint("TOPRIGHT", visual, "TOPRIGHT", -1, -1)
     topSheen:SetColorTexture(0.55, 0.96, 1.0, 0.45)
 
-    -- Full-height Health Bar (No resource bar strip!)
     local hp = CreateFrame("StatusBar", nil, visual)
     hp:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     hp:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
@@ -223,32 +216,32 @@ local function CreateRaidCell(index, holder)
     local glassGrad = hp:CreateTexture(nil, "ARTWORK")
     glassGrad:SetAllPoints(hp)
     glassGrad:SetTexture("Interface\\Buttons\\WHITE8X8")
-if glassGrad.SetGradient and CreateColor then
-glassGrad:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.18), CreateColor(1, 1, 1, 0.14))
-else
-glassGrad:SetVertexColor(1, 1, 1, 0.08)
-end
--- Energy-Deflector Absorb Shield
-cell.AbsorbBar = AttachEnergyDeflectorAbsorb(hp)
--- Text & Debuff Overlay
-local overlay = CreateFrame("Frame", nil, visual)
-overlay:SetAllPoints(hp)
-overlay:SetFrameLevel(hp:GetFrameLevel() + 8)
-local nameText = overlay:CreateFontString(nil, "OVERLAY")
-nameText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 5, -3)
-nameText:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -4, -3)
-nameText:SetJustifyH("LEFT")
-nameText:SetWordWrap(false)
-nameText:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
-nameText:SetTextColor(1, 1, 1, 1)
-cell.NameText = nameText
+    if glassGrad.SetGradient and CreateColor then
+        glassGrad:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.18), CreateColor(1, 1, 1, 0.14))
+    else
+        glassGrad:SetVertexColor(1, 1, 1, 0.08)
+    end
+
+    cell.AbsorbBar = AttachEnergyDeflectorAbsorb(hp)
+
+    local overlay = CreateFrame("Frame", nil, visual)
+    overlay:SetAllPoints(hp)
+    overlay:SetFrameLevel(hp:GetFrameLevel() + 8)
+
+    local nameText = overlay:CreateFontString(nil, "OVERLAY")
+    nameText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 5, -3)
+    nameText:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -4, -3)
+    nameText:SetJustifyH("LEFT")
+    nameText:SetWordWrap(false)
+    nameText:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
+    nameText:SetTextColor(1, 1, 1, 1)
+    cell.NameText = nameText
 local hpText = overlay:CreateFontString(nil, "OVERLAY")
 hpText:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 5, 3)
 hpText:SetJustifyH("LEFT")
 hpText:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
 hpText:SetTextColor(0.85, 0.98, 1.0, 1)
 cell.HealthText = hpText
--- Debuff Icons (up to 3 icons anchored bottom-right)
 cell.DebuffIcons = {}
 for d = 1, 3 do
 local dFrame = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
@@ -271,14 +264,9 @@ cell.DebuffIcons[d] = dFrame
 end
 return cell
 end
-local function GetActiveRaidUnitList()
+local function GetActivePartyUnitList()
 local units = {}
-if IsInRaid() then
-local count = GetNumGroupMembers()
-for i = 1, math.min(MAX_CELLS, count) do
-table.insert(units, "raid" .. i)
-end
-elseif IsInGroup() then
+if IsInGroup() and not IsInRaid() then
 table.insert(units, "player")
 local count = GetNumSubgroupMembers()
 for i = 1, math.min(4, count) do
@@ -287,13 +275,23 @@ end
 end
 return units
 end
-local function UpdateCellDebuffs(cell, unit)
+local function GetActiveRaidUnitList()
+local units = {}
+if IsInRaid() then
+local count = GetNumGroupMembers()
+for i = 1, math.min(MAX_RAID_CELLS, count) do
+table.insert(units, "raid" .. i)
+end
+end
+return units
+end
+local function UpdateCellDebuffs(cell, unit, isTest)
 for d = 1, 3 do
 cell.DebuffIcons[d]:Hide()
 end
 local dispelOnly = IsDispellableOnlyEnabled()
 local canDispel = GetPlayerDispelCapabilities()
-if ns.raidFrameTestMode and ns.uiUnlocked then
+if isTest and ns.uiUnlocked then
 local sample = TEST_RAID_DATA[cell.index]
 if sample and sample.debuffType and sample.icon then
 if not dispelOnly or canDispel[sample.debuffType] then
@@ -337,14 +335,14 @@ end
 end
 end
 end
-local function UpdateCellAbsorb(cell, unit)
+local function UpdateCellAbsorb(cell, unit, isTest)
 local sb = cell.AbsorbBar
 if not sb then return end
 if AmelieDB and AmelieDB.showCustomAbsorbs == false then
 sb:Hide()
 return
 end
-if ns.raidFrameTestMode and ns.uiUnlocked then
+if isTest and ns.uiUnlocked then
 local sample = TEST_RAID_DATA[cell.index]
 if sample and sample.absorb and sample.absorb > 0 then
 sb:SetMinMaxValues(0, 100)
@@ -374,33 +372,32 @@ if not ok then
 sb:SetValue(0)
 end
 end
-local function UpdateSingleRaidCell(cell, unit)
+local function UpdateSingleGroupCell(cell, unit, isTest)
 if not cell then return end
-local enabled = IsCustomRaidFramesEnabled()
-if not enabled then
+if not IsCustomRaidFramesEnabled() then
 cell.Visual:SetAlpha(0)
 if not InCombatLockdown() then cell:EnableMouse(false) end
 return
 end
-if ns.raidFrameTestMode and ns.uiUnlocked then
-        local sample = TEST_RAID_DATA[cell.index]
-        if sample then
-            cell.Visual:SetAlpha(1)
-            if not InCombatLockdown() then cell:EnableMouse(true) end
-            cell.HealthBar:SetMinMaxValues(0, 100)
-            cell.HealthBar:SetValue(sample.hp)
-            local cc = IsRaidClassColorEnabled() and sample.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[sample.class]
-            if cc then
-                cell.HealthBar:SetStatusBarColor(cc.r, cc.g, cc.b, 0.78)
-            else
-                cell.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
-            end
+if isTest and ns.uiUnlocked then
+local sample = TEST_RAID_DATA[cell.index]
+if sample then
+cell.Visual:SetAlpha(1)
+if not InCombatLockdown() then cell:EnableMouse(true) end
+cell.HealthBar:SetMinMaxValues(0, 100)
+cell.HealthBar:SetValue(sample.hp)
+local cc = IsRaidClassColorEnabled() and sample.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[sample.class]
+if cc then
+cell.HealthBar:SetStatusBarColor(cc.r, cc.g, cc.b, 0.78)
+else
+cell.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
+end
 cell.NameText:SetText(sample.name)
 cell.NameText:SetTextColor(1, 1, 1, 1)
 cell.HealthText:SetText(sample.hp .. "%")
 cell.HealthText:Show()
-UpdateCellAbsorb(cell, nil)
-UpdateCellDebuffs(cell, nil)
+UpdateCellAbsorb(cell, nil, true)
+UpdateCellDebuffs(cell, nil, true)
 else
 cell.Visual:SetAlpha(0)
 if not InCombatLockdown() then cell:EnableMouse(false) end
@@ -438,16 +435,16 @@ cell.HealthBar:SetStatusBarColor(0.75, 0.20, 0.20, 0.65)
 cell.HealthText:SetText("|cffff5555Dead|r")
 cell.HealthText:Show()
 else
-        local cc = nil
-        if IsRaidClassColorEnabled() then
-            local _, classFile = UnitClass(unit)
-            cc = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
-        end
-        if cc then
-            cell.HealthBar:SetStatusBarColor(cc.r, cc.g, cc.b, 0.78)
-        else
-            cell.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
-        end
+local cc = nil
+if IsRaidClassColorEnabled() then
+local _, classFile = UnitClass(unit)
+cc = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+end
+if cc then
+cell.HealthBar:SetStatusBarColor(cc.r, cc.g, cc.b, 0.78)
+else
+cell.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
+end
 local curHP = UnitHealth(unit)
 local maxHP = UnitHealthMax(unit)
 pcall(function()
@@ -458,28 +455,73 @@ if ns.ApplyHealthNumberToFontString then
 ns.ApplyHealthNumberToFontString(cell.HealthText, unit)
 end
 end
-UpdateCellAbsorb(cell, unit)
-UpdateCellDebuffs(cell, unit)
+UpdateCellAbsorb(cell, unit, false)
+UpdateCellDebuffs(cell, unit, false)
 end
+local function RefreshAllCustomPartyCells()
+local units = GetActivePartyUnitList()
+for i = 1, MAX_PARTY_CELLS do
+local cell = partyCells[i]
+if cell then
+cell.activeUnit = units[i]
+UpdateSingleGroupCell(cell, units[i], ns.partyFrameTestMode)
+end
+end
+end
+ns.RefreshAllCustomPartyCells = RefreshAllCustomPartyCells
 local function RefreshAllCustomRaidCells()
+RefreshAllCustomPartyCells()
 local units = GetActiveRaidUnitList()
-for i = 1, MAX_CELLS do
+for i = 1, MAX_RAID_CELLS do
 local cell = raidCells[i]
 if cell then
 cell.activeUnit = units[i]
-UpdateSingleRaidCell(cell, units[i])
+UpdateSingleGroupCell(cell, units[i], ns.raidFrameTestMode)
 end
 end
 end
 ns.RefreshAllCustomRaidCells = RefreshAllCustomRaidCells
 function ns.RefreshCustomRaidAbsorbs()
-for i = 1, MAX_CELLS do
+for i = 1, MAX_PARTY_CELLS do
+local cell = partyCells[i]
+if cell and cell.Visual:GetAlpha() > 0 then
+UpdateCellAbsorb(cell, cell.activeUnit, ns.partyFrameTestMode)
+end
+end
+for i = 1, MAX_RAID_CELLS do
 local cell = raidCells[i]
 if cell and cell.Visual:GetAlpha() > 0 then
-UpdateCellAbsorb(cell, cell.activeUnit)
+UpdateCellAbsorb(cell, cell.activeUnit, ns.raidFrameTestMode)
 end
 end
 end
+local function ApplyCustomPartyFrameLayout()
+if InCombatLockdown() or not partyHolder then return end
+AmelieDB = AmelieDB or {}
+local cw = AmelieDB.partyCellWidth or DEFAULT_PARTY_CELL_W
+local ch = AmelieDB.partyCellHeight or DEFAULT_PARTY_CELL_H
+local totalW = cw
+local totalH = (MAX_PARTY_CELLS * ch) + ((MAX_PARTY_CELLS - 1) * CELL_GAP)
+partyHolder:SetSize(totalW, totalH)
+local nameFont = math.max(9, math.floor(ch * 0.34))
+local hpFont = math.max(8, math.floor(ch * 0.30))
+for i = 1, MAX_PARTY_CELLS do
+local cell = partyCells[i]
+if cell then
+cell:ClearAllPoints()
+cell:SetSize(cw, ch)
+cell:SetPoint("TOPLEFT", partyHolder, "TOPLEFT", 0, -((i - 1) * (ch + CELL_GAP)))
+cell.NameText:SetFont(STANDARD_TEXT_FONT, nameFont, "OUTLINE")
+cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
+if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then
+cell.AbsorbBar.ShieldCrest:SetHeight(ch + 2)
+cell.AbsorbBar.ShieldBackCap:SetHeight(ch + 2)
+end
+end
+end
+RefreshAllCustomPartyCells()
+end
+ns.ApplyCustomPartyFrameLayout = ApplyCustomPartyFrameLayout
 local function ApplyCustomRaidFrameLayout()
 if InCombatLockdown() or not raidHolder then return end
 AmelieDB = AmelieDB or {}
@@ -490,7 +532,7 @@ local totalH = (4 * ch) + (3 * CELL_GAP)
 raidHolder:SetSize(totalW, totalH)
 local nameFont = math.max(9, math.floor(ch * 0.34))
 local hpFont = math.max(8, math.floor(ch * 0.30))
-for i = 1, MAX_CELLS do
+for i = 1, MAX_RAID_CELLS do
 local cell = raidCells[i]
 if cell then
 local col = math.floor((i - 1) / 5)
@@ -509,6 +551,10 @@ end
 RefreshAllCustomRaidCells()
 end
 ns.ApplyCustomRaidFrameLayout = ApplyCustomRaidFrameLayout
+local function UpdateCustomPartyTestPreview()
+RefreshAllCustomPartyCells()
+end
+ns.UpdateCustomPartyTestPreview = UpdateCustomPartyTestPreview
 local function UpdateCustomRaidTestPreview()
 RefreshAllCustomRaidCells()
 end
@@ -521,14 +567,42 @@ RefreshAllCustomRaidCells()
 end
 ns.RefreshCustomRaidFramesVisibility = RefreshCustomRaidFramesVisibility
 local function SetupCustomRaidFrames()
-if raidHolder or not ns.Amelie or not ns.AttachDragOverlay then return end
+if partyHolder or raidHolder or not ns.Amelie or not ns.AttachDragOverlay then return end
 AmelieDB = AmelieDB or {}
+-- 1. Independent Party Frames Holder
+local pw = AmelieDB.partyCellWidth or DEFAULT_PARTY_CELL_W
+local ph = AmelieDB.partyCellHeight or DEFAULT_PARTY_CELL_H
+local partyCfg = {
+id = "partyframes",
+shortLabel = "Party",
+label = "Party Frames",
+isBlizzMover = true,
+defaultPoint = { "CENTER", "UIParent", "CENTER", -520, 120 },
+}
+partyHolder = CreateFrame("Frame", "AmeliePartyFramesHolder", UIParent)
+partyHolder:SetSize(pw, (MAX_PARTY_CELLS * ph) + ((MAX_PARTY_CELLS - 1) * CELL_GAP))
+partyHolder:SetMovable(true)
+partyHolder:SetClampedToScreen(true)
+partyHolder.config = partyCfg
+ns.Amelie["partyframes"] = partyHolder
+if ns.ApplySavedHolderPosition then
+ns.ApplySavedHolderPosition(partyHolder, partyCfg)
+else
+partyHolder:SetPoint("CENTER", UIParent, "CENTER", -520, 120)
+end
+ns.AttachDragOverlay(partyHolder, partyCfg)
+for i = 1, MAX_PARTY_CELLS do
+local cell = CreateGroupCell("AmeliePartyCell" .. i)
+cell.index = i
+partyCells[i] = cell
+end
+-- 2. Independent Raid Frames Holder
 local cw = AmelieDB.raidCellWidth or DEFAULT_RAID_CELL_W
 local ch = AmelieDB.raidCellHeight or DEFAULT_RAID_CELL_H
-local cfg = {
+local raidCfg = {
 id = "raidframes",
 shortLabel = "Raid",
-label = "Party & Raid Frames",
+label = "Raid Frames",
 isBlizzMover = true,
 defaultPoint = { "CENTER", "UIParent", "CENTER", -680, 120 },
 }
@@ -536,19 +610,20 @@ raidHolder = CreateFrame("Frame", "AmelieRaidFramesHolder", UIParent)
 raidHolder:SetSize((MAX_COLS * cw) + ((MAX_COLS - 1) * CELL_GAP), (4 * ch) + (3 * CELL_GAP))
 raidHolder:SetMovable(true)
 raidHolder:SetClampedToScreen(true)
-raidHolder.config = cfg
+raidHolder.config = raidCfg
 ns.Amelie["raidframes"] = raidHolder
 if ns.ApplySavedHolderPosition then
-ns.ApplySavedHolderPosition(raidHolder, cfg)
+ns.ApplySavedHolderPosition(raidHolder, raidCfg)
 else
 raidHolder:SetPoint("CENTER", UIParent, "CENTER", -680, 120)
 end
-ns.AttachDragOverlay(raidHolder, cfg)
-for i = 1, MAX_CELLS do
-local cell = CreateRaidCell(i, raidHolder)
+ns.AttachDragOverlay(raidHolder, raidCfg)
+for i = 1, MAX_RAID_CELLS do
+local cell = CreateGroupCell("AmelieRaidCell" .. i)
 cell.index = i
 raidCells[i] = cell
 end
+ApplyCustomPartyFrameLayout()
 ApplyCustomRaidFrameLayout()
 RefreshCustomRaidFramesVisibility()
 end
@@ -572,10 +647,17 @@ RefreshCustomRaidFramesVisibility()
 elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
 RefreshAllCustomRaidCells()
 elseif unit and (unit == "player" or unit:match("^party%d+$") or unit:match("^raid%d+$")) then
-for i = 1, MAX_CELLS do
+for i = 1, MAX_PARTY_CELLS do
+local cell = partyCells[i]
+if cell and cell.activeUnit == unit then
+UpdateSingleGroupCell(cell, unit, ns.partyFrameTestMode)
+break
+end
+end
+for i = 1, MAX_RAID_CELLS do
 local cell = raidCells[i]
 if cell and cell.activeUnit == unit then
-UpdateSingleRaidCell(cell, unit)
+UpdateSingleGroupCell(cell, unit, ns.raidFrameTestMode)
 break
 end
 end

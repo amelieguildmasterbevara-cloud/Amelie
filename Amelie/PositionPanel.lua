@@ -25,8 +25,6 @@ local DEFAULT_CD_ROWS = ns.DEFAULT_CD_ROWS
 local GetCDViewerScalePercent = ns.GetCDViewerScalePercent
 local GetCDViewerPadding = ns.GetCDViewerPadding
 local GetCDViewerRows = ns.GetCDViewerRows
-local CAP_STYLES = ns.CAP_STYLES
-local GetCDCapStyleIndex = ns.GetCDCapStyleIndex
 local UpdateBuffTestPreview = ns.UpdateBuffTestPreview
 local CreateBluePanelButton = ns.CreateBluePanelButton
 local EnsureExtraBlueOutliner = ns.EnsureExtraBlueOutliner
@@ -87,6 +85,7 @@ local function CreatePositionPanel()
             or (id == "targetcastbar" and "Tgt Cast")
             or (id == "playerframe" and "Player")
             or (id == "targetframe" and "Target")
+            or (id == "partyframes" and "Party")
             or (id == "raidframes" and "Raid")
             or (id == "minimap" and "Map")
             or (id == "damagemeter" and "DPS")
@@ -192,6 +191,7 @@ local function CreatePositionPanel()
             or ns.selectedBarID == "targetcastbar"
             or ns.selectedBarID == "playerframe"
             or ns.selectedBarID == "targetframe"
+            or ns.selectedBarID == "partyframes"
             or ns.selectedBarID == "raidframes"
             or ns.selectedBarID == "damagemeter"
     end
@@ -214,6 +214,9 @@ local function CreatePositionPanel()
         elseif ns.selectedBarID == "targetframe" then
             AmelieDB.targetFrameWidth = math.max(120, math.min(500, math.floor(newWidth)))
             if ns.ApplyUnitFrameSizes then ns.ApplyUnitFrameSizes() end
+                elseif ns.selectedBarID == "partyframes" then
+            AmelieDB.partyCellWidth = math.max(60, math.min(250, math.floor(newWidth)))
+            if ns.ApplyCustomPartyFrameLayout then ns.ApplyCustomPartyFrameLayout() end
         elseif ns.selectedBarID == "raidframes" then
             AmelieDB.raidCellWidth = math.max(60, math.min(200, math.floor(newWidth)))
             if ns.ApplyCustomRaidFrameLayout then ns.ApplyCustomRaidFrameLayout() end
@@ -237,9 +240,13 @@ local function CreatePositionPanel()
         elseif ns.selectedBarID == "targetframe" then
             AmelieDB.targetFrameHeight = math.max(20, math.min(100, math.floor(newHeight)))
             if ns.ApplyUnitFrameSizes then ns.ApplyUnitFrameSizes() end
-                elseif ns.selectedBarID == "raidframes" then
+        elseif ns.selectedBarID == "partyframes" then
+            AmelieDB.partyCellHeight = math.max(18, math.min(80, math.floor(newHeight)))
+            if ns.ApplyCustomPartyFrameLayout then ns.ApplyCustomPartyFrameLayout() end
+        elseif ns.selectedBarID == "raidframes" then
             AmelieDB.raidCellHeight = math.max(18, math.min(80, math.floor(newHeight)))
             if ns.ApplyCustomRaidFrameLayout then ns.ApplyCustomRaidFrameLayout() end
+
         elseif ns.selectedBarID == "damagemeter" then
             AmelieDB.dmHeight = math.max(70, math.min(400, math.floor(newHeight)))
             if ns.ApplyDamageMeterSize then ns.ApplyDamageMeterSize() end
@@ -257,7 +264,9 @@ local function CreatePositionPanel()
             return AmelieDB.playerFrameWidth or (ns.DEFAULT_UF_WIDTH or 220)
         elseif ns.selectedBarID == "targetframe" then
             return AmelieDB.targetFrameWidth or (ns.DEFAULT_UF_WIDTH or 220)
-                elseif ns.selectedBarID == "raidframes" then
+                        elseif ns.selectedBarID == "partyframes" then
+            return AmelieDB.partyCellWidth or (ns.DEFAULT_PARTY_CELL_W or 120)
+        elseif ns.selectedBarID == "raidframes" then
             return AmelieDB.raidCellWidth or (ns.DEFAULT_RAID_CELL_W or 92)
         elseif ns.selectedBarID == "damagemeter" then
             return AmelieDB.dmWidth or (ns.DEFAULT_DM_WIDTH or 220)
@@ -275,8 +284,11 @@ local function CreatePositionPanel()
             return AmelieDB.playerFrameHeight or (ns.DEFAULT_UF_HEIGHT or 38)
         elseif ns.selectedBarID == "targetframe" then
             return AmelieDB.targetFrameHeight or (ns.DEFAULT_UF_HEIGHT or 38)
+        elseif ns.selectedBarID == "partyframes" then
+            return AmelieDB.partyCellHeight or (ns.DEFAULT_PARTY_CELL_H or 38)
         elseif ns.selectedBarID == "raidframes" then
             return AmelieDB.raidCellHeight or (ns.DEFAULT_RAID_CELL_H or 32)
+
         elseif ns.selectedBarID == "damagemeter" then
             return AmelieDB.dmHeight or (ns.DEFAULT_DM_HEIGHT or 136)
         end
@@ -529,38 +541,6 @@ f.HideCompleteCheck = hideCompleteCheck
     f.Bar5FlipCheck = bar5FlipCheck
     f.Bar5FlipLabel = bar5FlipLabel
 
-    local cdCapsCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-    cdCapsCheck:SetSize(24, 24)
-    cdCapsCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -160)
-    local cdCapsLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    cdCapsLabel:SetPoint("LEFT", cdCapsCheck, "RIGHT", 4, 0)
-    cdCapsLabel:SetText("|cffffffffShow End-Cap Art (1 Row)|r")
-    cdCapsCheck:SetScript("OnClick", function(self)
-        local checked = self:GetChecked() and true or false
-        AmelieDB = AmelieDB or {}
-        AmelieDB.cdViewerEndCaps = checked
-        if Amelie_SyncAllCooldownViewers then
-            Amelie_SyncAllCooldownViewers()
-        end
-        PlaySound(850)
-    end)
-        local cdCapStyleBtn = CreateBluePanelButton(f, 150, 22, "Style: Faction Auto", false)
-    cdCapStyleBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -218)
-    cdCapStyleBtn:SetScript("OnClick", function()
-        AmelieDB = AmelieDB or {}
-        local nextIdx = (GetCDCapStyleIndex() % #CAP_STYLES) + 1
-        AmelieDB.cdViewerCapStyle = CAP_STYLES[nextIdx].id
-        if Amelie_SyncAllCooldownViewers then
-            Amelie_SyncAllCooldownViewers()
-        end
-        f.Refresh()
-        PlaySound(850)
-    end)
-
-    f.CDCapsCheck = cdCapsCheck
-    f.CDCapsLabel = cdCapsLabel
-    f.CDCapStyleBtn = cdCapStyleBtn
-
     local buffCenterCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     buffCenterCheck:SetSize(24, 24)
     buffCenterCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -160)
@@ -620,8 +600,8 @@ f.HideCompleteCheck = hideCompleteCheck
     f.BuffDefaultCheck = buffDefaultCheck
     f.BuffDefaultLabel = buffDefaultLabel
 
-    local buffTest4Btn = CreateBluePanelButton(f, 70, 22, "Test 4", false)
-    buffTest4Btn:SetPoint("LEFT", buffDefaultLabel, "RIGHT", 14, 0)
+        local buffTest4Btn = CreateBluePanelButton(f, 54, 22, "Test 4", false)
+    buffTest4Btn:SetPoint("TOPLEFT", f, "TOPLEFT", 252, -218)
     buffTest4Btn:SetScript("OnClick", function()
         ns.buffTestCount = 4
         UpdateBuffTestPreview()
@@ -630,7 +610,7 @@ f.HideCompleteCheck = hideCompleteCheck
     end)
     f.BuffTest4Btn = buffTest4Btn
 
-    local buffTest5Btn = CreateBluePanelButton(f, 70, 22, "Test 5", false)
+    local buffTest5Btn = CreateBluePanelButton(f, 54, 22, "Test 5", false)
     buffTest5Btn:SetPoint("LEFT", buffTest4Btn, "RIGHT", 6, 0)
     buffTest5Btn:SetScript("OnClick", function()
         ns.buffTestCount = 5
@@ -640,7 +620,7 @@ f.HideCompleteCheck = hideCompleteCheck
     end)
     f.BuffTest5Btn = buffTest5Btn
 
-    local buffExitTestBtn = CreateBluePanelButton(f, 115, 22, "Exit Test Mode", false)
+    local buffExitTestBtn = CreateBluePanelButton(f, 92, 22, "Exit Test", false)
     buffExitTestBtn:SetPoint("LEFT", buffTest5Btn, "RIGHT", 6, 0)
     buffExitTestBtn:SetScript("OnClick", function()
         ns.buffTestCount = 0
@@ -649,6 +629,7 @@ f.HideCompleteCheck = hideCompleteCheck
         PlaySound(850)
     end)
     f.BuffExitTestBtn = buffExitTestBtn
+
 
     local centerBtn = CreateBluePanelButton(f, 96, 22, "Center X (0)", false)
     centerBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -218)
@@ -711,7 +692,7 @@ end)
 
 local raidDispelCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     raidDispelCheck:SetSize(24, 24)
-    raidDispelCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 185, -159)
+    raidDispelCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 265, -160)
 local raidDispelLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 raidDispelLabel:SetPoint("LEFT", raidDispelCheck, "RIGHT", 4, 0)
 raidDispelLabel:SetText("|cffffffffDispellable Debuffs Only|r")
@@ -740,6 +721,11 @@ castbarTestBtn:SetScript("OnClick", function()
         ns.unitFrameTestMode = not ns.unitFrameTestMode
         if ns.UpdateUnitFrameTestPreview then
             ns.UpdateUnitFrameTestPreview()
+        end
+    elseif ns.selectedBarID == "partyframes" then
+        ns.partyFrameTestMode = not ns.partyFrameTestMode
+        if ns.UpdateCustomPartyTestPreview then
+            ns.UpdateCustomPartyTestPreview()
         end
     elseif ns.selectedBarID == "raidframes" then
         ns.raidFrameTestMode = not ns.raidFrameTestMode
@@ -784,6 +770,10 @@ resetSizeBtn:SetScript("OnClick", function()
         AmelieDB.targetFrameWidth = ns.DEFAULT_UF_WIDTH or 220
         AmelieDB.targetFrameHeight = ns.DEFAULT_UF_HEIGHT or 38
         if ns.ApplyUnitFrameSizes then ns.ApplyUnitFrameSizes() end
+    elseif ns.selectedBarID == "partyframes" then
+        AmelieDB.partyCellWidth = ns.DEFAULT_PARTY_CELL_W or 120
+        AmelieDB.partyCellHeight = ns.DEFAULT_PARTY_CELL_H or 38
+        if ns.ApplyCustomPartyFrameLayout then ns.ApplyCustomPartyFrameLayout() end
     elseif ns.selectedBarID == "raidframes" then
         AmelieDB.raidCellWidth = ns.DEFAULT_RAID_CELL_W or 92
         AmelieDB.raidCellHeight = ns.DEFAULT_RAID_CELL_H or 32
@@ -818,7 +808,7 @@ f.ResetSizeBtn = resetSizeBtn
 
 local bgCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     bgCheck:SetSize(24, 24)
-    bgCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 305, -192)
+    bgCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 476, -217)
 local bgLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 bgLabel:SetPoint("LEFT", bgCheck, "RIGHT", 4, 0)
 bgLabel:SetText("|cffffffffButton Backgrounds|r")
@@ -829,7 +819,18 @@ RefreshButtonBackgrounds()
 PlaySound(850)
 end)
 f.BGCheck = bgCheck
-local lockBtn = CreateBluePanelButton(f, 134, 24, "Lock Bars (/ui)", true)
+
+    local tbaBtn = CreateBluePanelButton(f, 110, 22, "Export / Import", false)
+    tbaBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 480, -244)
+    tbaBtn:SetScript("OnClick", function()
+        if ns.ToggleProfileShareWindow then
+            ns.ToggleProfileShareWindow()
+        end
+        PlaySound(850)
+    end)
+    f.TBABtn = tbaBtn
+
+    local lockBtn = CreateBluePanelButton(f, 134, 24, "Lock Bars (/ui)", true)
 lockBtn:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
 lockBtn:SetScript("OnClick", function()
 if ns.ToggleAmelieUI then
@@ -884,6 +885,11 @@ if IsBoxSizedTab() then
         f.CastbarTestBtn.Label:SetText(ns.unitFrameTestMode and "|cff00ff66Test Frames: ON|r" or "|cffffffffTest Unit Frames|r")
         f.RaidDispelCheck:Hide()
         f.RaidDispelLabel:Hide()
+    elseif ns.selectedBarID == "partyframes" then
+        f.CastbarTestBtn.Label:SetText(ns.partyFrameTestMode and "|cff00ff66Test Party+Debuffs: ON|r" or "|cffffffffTest Party + Debuffs|r")
+        f.RaidDispelCheck:Show()
+        f.RaidDispelLabel:Show()
+        f.RaidDispelCheck:SetChecked(AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false)
     elseif ns.selectedBarID == "raidframes" then
         f.CastbarTestBtn.Label:SetText(ns.raidFrameTestMode and "|cff00ff66Test Raid+Debuffs: ON|r" or "|cffffffffTest Raid + Debuffs|r")
         f.RaidDispelCheck:Show()
@@ -987,17 +993,6 @@ end
         else
             f.Bar5FlipCheck:Hide()
             f.Bar5FlipLabel:Hide()
-        end
-                if ns.selectedBarID == "essential" then
-            f.CDCapsCheck:Show()
-            f.CDCapsLabel:Show()
-            f.CDCapStyleBtn:Show()
-            f.CDCapsCheck:SetChecked(AmelieDB == nil or AmelieDB.cdViewerEndCaps ~= false)
-            f.CDCapStyleBtn:SetText(CAP_STYLES[GetCDCapStyleIndex()].label)
-        else
-            f.CDCapsCheck:Hide()
-            f.CDCapsLabel:Hide()
-            f.CDCapStyleBtn:Hide()
         end
 
         if ns.selectedBarID == "buffs" then

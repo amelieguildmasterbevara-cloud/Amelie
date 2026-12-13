@@ -108,11 +108,11 @@ local function UpdateCooldownViewerEndCaps(holder, showCaps)
             local rightAtlas = useWyvern and "UI-HUD-ActionBar-Wyvern-Right" or "UI-HUD-ActionBar-Gryphon-Right"
 
             leftCap:SetSize(64, 64)
-            leftCap:SetPoint("BOTTOMRIGHT", holder, "BOTTOMLEFT", 14, -6)
+            leftCap:SetPoint("BOTTOMRIGHT", holder, "BOTTOMLEFT", 6, -6)
             leftCap:SetTexCoord(0, 1, 0, 1)
 
             rightCap:SetSize(64, 64)
-            rightCap:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", -14, -6)
+            rightCap:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", -6, -6)
             rightCap:SetTexCoord(0, 1, 0, 1)
 
             if leftCap.SetAtlas then
@@ -139,6 +139,9 @@ local function UpdateCooldownViewerEndCaps(holder, showCaps)
         capFrame:Show()
     end
 end
+
+
+
 
 ns.buffTestCount = 0
 local buffTestFrames = {}
@@ -290,7 +293,6 @@ local function RunCooldownViewerSync(viewer, holder)
         if IsFlying() or IsMounted() then
             return
         end
-        UpdateCooldownViewerEndCaps(holder, false)
         if not inCombat then
             local fallbackW = (12 * itemSize) + (11 * cdPadding)
             holder._lastScale = scale
@@ -358,9 +360,7 @@ local function RunCooldownViewerSync(viewer, holder)
         end
     end
 
-    local capsEnabled = (AmelieDB == nil or AmelieDB.cdViewerEndCaps ~= false)
-    local showCaps = capsEnabled and (actualRows == 1) and (viewer:GetName() == "EssentialCooldownViewer")
-    UpdateCooldownViewerEndCaps(holder, showCaps)
+    
 end
 
 

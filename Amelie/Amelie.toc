@@ -16,6 +16,7 @@ MicroBars.lua
 CooldownViewer.lua
 UIWidgets.lua
 PositionPanel.lua
+ProfileShare.lua
 BarBuilder.lua
 Keybinds.lua
 BarsInit.lua

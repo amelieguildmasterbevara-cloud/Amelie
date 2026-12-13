@@ -87,12 +87,12 @@ local function CreateGlassUnitFrame(name, unit, holder)
     topSheen:SetPoint("TOPRIGHT", visual, "TOPRIGHT", -1, -1)
     topSheen:SetColorTexture(0.55, 0.96, 1.0, 0.45)
 
-    -- Health StatusBar
+    -- Health StatusBar (full height when no PowerBar on target)
     local hp = CreateFrame("StatusBar", nil, visual)
     hp:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     hp:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
     hp:SetPoint("TOPLEFT", visual, "TOPLEFT", 2, -2)
-    hp:SetPoint("BOTTOMRIGHT", visual, "BOTTOMRIGHT", -2, 8)
+    hp:SetPoint("BOTTOMRIGHT", visual, "BOTTOMRIGHT", -2, unit == "player" and 8 or 2)
     f.HealthBar = hp
 
     local hpBG = hp:CreateTexture(nil, "BACKGROUND")
@@ -108,23 +108,26 @@ local function CreateGlassUnitFrame(name, unit, holder)
         glassGrad:SetVertexColor(1, 1, 1, 0.08)
     end
 
-    local divider = visual:CreateTexture(nil, "ARTWORK")
-    divider:SetHeight(1)
-    divider:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, 0)
-    divider:SetPoint("TOPRIGHT", hp, "BOTTOMRIGHT", 0, 0)
-    divider:SetColorTexture(0.28, 0.88, 0.94, 0.45)
+    if unit == "player" then
+        local divider = visual:CreateTexture(nil, "ARTWORK")
+        divider:SetHeight(1)
+        divider:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, 0)
+        divider:SetPoint("TOPRIGHT", hp, "BOTTOMRIGHT", 0, 0)
+        divider:SetColorTexture(0.28, 0.88, 0.94, 0.45)
 
-    -- Power StatusBar
-    local power = CreateFrame("StatusBar", nil, visual)
-    power:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    power:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
-    power:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, 0)
-    power:SetPoint("BOTTOMRIGHT", visual, "BOTTOMRIGHT", -2, 2)
-    f.PowerBar = power
+        -- Power StatusBar (Player only)
+        local power = CreateFrame("StatusBar", nil, visual)
+        power:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        power:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
+        power:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, 0)
+        power:SetPoint("BOTTOMRIGHT", visual, "BOTTOMRIGHT", -2, 2)
+        f.PowerBar = power
 
-    local powerBG = power:CreateTexture(nil, "BACKGROUND")
-    powerBG:SetAllPoints(power)
-    powerBG:SetColorTexture(0.03, 0.05, 0.08, 0.65)
+        local powerBG = power:CreateTexture(nil, "BACKGROUND")
+        powerBG:SetAllPoints(power)
+        powerBG:SetColorTexture(0.03, 0.05, 0.08, 0.65)
+    end
+
 
     -- Text Overlay
     local textOverlay = CreateFrame("Frame", nil, visual)
@@ -321,9 +324,12 @@ if ns.unitFrameTestMode and ns.uiUnlocked then
 f.HealthBar:SetMinMaxValues(0, 100)
 f.HealthBar:SetValue(unit == "player" and 84 or 62)
 f.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
-f.PowerBar:SetMinMaxValues(0, 100)
-f.PowerBar:SetValue(75)
-f.PowerBar:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
+if f.PowerBar then
+    f.PowerBar:SetMinMaxValues(0, 100)
+    f.PowerBar:SetValue(75)
+    f.PowerBar:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
+end
+
 f.NameText:SetText(unit == "player" and "Amelie (Player)" or "Target Preview")
 f.NameText:SetTextColor(1, 1, 1, 1)
 f.HealthText:SetText(unit == "player" and "4.2M" or "8.6M")
@@ -367,13 +373,16 @@ f.HealthText:Show()
 elseif ns.ApplyHealthNumberToFontString then
 ns.ApplyHealthNumberToFontString(f.HealthText, unit)
 end
-f.PowerBar:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
-local curP = UnitPower(unit)
-local maxP = UnitPowerMax(unit)
-pcall(function()
-f.PowerBar:SetMinMaxValues(0, maxP)
-f.PowerBar:SetValue(curP)
-end)
+if f.PowerBar then
+    f.PowerBar:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
+    local curP = UnitPower(unit)
+    local maxP = UnitPowerMax(unit)
+    pcall(function()
+        f.PowerBar:SetMinMaxValues(0, maxP)
+        f.PowerBar:SetValue(curP)
+    end)
+end
+
 local idx = GetRaidTargetIndex(unit)
 if idx and (not issecretvalue or not issecretvalue(idx)) then
 SetRaidTargetIconTexture(f.RaidIcon, idx)

@@ -7,53 +7,60 @@ local addonName, ns = ...
 -- ============================================================================
 local qtHooked = false
 
+local function SetTrackerState(tracker, hidden)
+    if hidden then
+        tracker:SetAlpha(0)
+        if not InCombatLockdown() then
+            tracker:EnableMouse(false)
+            tracker:SetScale(0.0001)
+        end
+    else
+        tracker:SetAlpha(1)
+        if not InCombatLockdown() then
+            tracker:SetScale(1)
+            tracker:EnableMouse(true)
+            tracker:Show()
+        end
+    end
+end
+
 local function ApplyQuestTrackerVisibility()
     local tracker = ObjectiveTrackerFrame
     if not tracker then return end
 
     if not qtHooked then
         qtHooked = true
-        tracker:HookScript("OnShow", function(self)
-            if AmelieDB and AmelieDB.hideQuestTracker and not InCombatLockdown() then
-                self:Hide()
+        hooksecurefunc(tracker, "Show", function(self)
+            if AmelieDB and AmelieDB.hideQuestTracker then
+                SetTrackerState(self, true)
             end
         end)
         hooksecurefunc(tracker, "SetShown", function(self, shown)
-            if shown and AmelieDB and AmelieDB.hideQuestTracker and not InCombatLockdown() then
-                self:Hide()
+            if shown and AmelieDB and AmelieDB.hideQuestTracker then
+                SetTrackerState(self, true)
             end
         end)
-        if tracker.Update then
-            hooksecurefunc(tracker, "Update", function(self)
-                if AmelieDB and AmelieDB.hideQuestTracker and not InCombatLockdown() then
-                    self:Hide()
-                end
-            end)
-        end
+        hooksecurefunc(tracker, "SetAlpha", function(self, alpha)
+            if alpha > 0 and AmelieDB and AmelieDB.hideQuestTracker then
+                self:SetAlpha(0)
+            end
+        end)
     end
 
-    if InCombatLockdown() then return end
-
-    if AmelieDB and AmelieDB.hideQuestTracker then
-        tracker:Hide()
-    else
-        tracker:Show()
-    end
+    local shouldHide = AmelieDB and AmelieDB.hideQuestTracker
+    SetTrackerState(tracker, shouldHide)
 end
 ns.ApplyQuestTrackerVisibility = ApplyQuestTrackerVisibility
 
 local qtAutoKeeper = CreateFrame("Frame")
 qtAutoKeeper:RegisterEvent("PLAYER_LOGIN")
 qtAutoKeeper:RegisterEvent("PLAYER_ENTERING_WORLD")
-qtAutoKeeper:RegisterEvent("ZONE_CHANGED_NEW_AREA")
-qtAutoKeeper:RegisterEvent("QUEST_LOG_UPDATE")
 qtAutoKeeper:RegisterEvent("PLAYER_REGEN_ENABLED")
 qtAutoKeeper:SetScript("OnEvent", function()
-    if AmelieDB and AmelieDB.hideQuestTracker then
-        ApplyQuestTrackerVisibility()
-        C_Timer.After(0.2, ApplyQuestTrackerVisibility)
-    end
+    ApplyQuestTrackerVisibility()
 end)
+
+
 
 local function ApplyCooldownManagerVisibility()
     local hidden = AmelieDB and AmelieDB.hideCooldownManager or false

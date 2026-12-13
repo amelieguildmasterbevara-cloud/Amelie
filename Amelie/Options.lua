@@ -77,10 +77,50 @@ local function ApplyPotatoMode(enabled, skipRestart)
     applyingPotato = false
 end
 
+local function IsFriendlyInviter(inviterName)
+    if not inviterName or inviterName == "" then return false end
+    local shortName = Ambiguate and Ambiguate(inviterName, "none") or inviterName:match("^([^%-]+)") or inviterName
+
+    if C_FriendList and C_FriendList.IsFriend then
+        local ok, isFr = pcall(C_FriendList.IsFriend, inviterName)
+        if ok and isFr then return true end
+    end
+
+    if BNGetNumFriends and C_BattleNet and C_BattleNet.GetFriendAccountInfo then
+        local numBNet = BNGetNumFriends() or 0
+        for i = 1, numBNet do
+            local acct = C_BattleNet.GetFriendAccountInfo(i)
+            local gameAcct = acct and acct.gameAccountInfo
+            if gameAcct and gameAcct.characterName and gameAcct.characterName == shortName then
+                return true
+            end
+        end
+    end
+
+    if IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo then
+        local numGuild = GetNumGuildMembers() or 0
+        for i = 1, numGuild do
+            local memberName = GetGuildRosterInfo(i)
+            if memberName then
+                local gShort = Ambiguate and Ambiguate(memberName, "none") or memberName:match("^([^%-]+)") or memberName
+                if gShort == shortName then
+                    return true
+                end
+            end
+        end
+    end
+
+    return false
+end
+
 local potatoWatcher = CreateFrame("Frame")
 potatoWatcher:RegisterEvent("PLAYER_LOGIN")
 potatoWatcher:RegisterEvent("CVAR_UPDATE")
 potatoWatcher:RegisterEvent("LFG_OFFER_CONTINUE")
+potatoWatcher:RegisterEvent("PLAYER_REGEN_DISABLED")
+potatoWatcher:RegisterEvent("PLAYER_REGEN_ENABLED")
+potatoWatcher:RegisterEvent("PARTY_INVITE_REQUEST")
+potatoWatcher:RegisterEvent("TRADE_SHOW")
 potatoWatcher:SetScript("OnEvent", function(_, event, cvarName, newValue)
     if event == "PLAYER_LOGIN" then
         if AmelieDB and AmelieDB.potatoMode then
@@ -90,8 +130,54 @@ potatoWatcher:SetScript("OnEvent", function(_, event, cvarName, newValue)
         if AmelieDB and AmelieDB.hideFPSDisplay and AmeliePerfFrame then
             AmeliePerfFrame:Hide()
         end
+
+        if AmelieDB and AmelieDB.suppressErrorsAll then
+            if SetCVar then SetCVar("Sound_EnableErrorSpeech", "0") end
+        end
         return
     end
+    if event == "PLAYER_REGEN_DISABLED" then
+        if AmelieDB and AmelieDB.suppressErrorsAll and UIErrorsFrame then
+            UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+        end
+        return
+    end
+    if event == "PLAYER_REGEN_ENABLED" then
+        if UIErrorsFrame then
+            UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+        end
+        return
+    end
+    if event == "PARTY_INVITE_REQUEST" then
+        if AmelieDB and AmelieDB.autoAcceptSocial and IsFriendlyInviter(cvarName) then
+            AcceptGroup()
+            StaticPopup_Hide("PARTY_INVITE")
+        end
+        return
+    end
+    if event == "TRADE_SHOW" then
+        if AmelieDB and AmelieDB.autoAcceptSocial then
+            local tradeTarget = UnitName("npc")
+            if (UnitInParty("npc") or UnitInRaid("npc") or IsFriendlyInviter(tradeTarget)) then
+                if AcceptTrade then
+                    C_Timer.After(0.25, function()
+                        if TradeFrame and TradeFrame:IsShown() then
+                            AcceptTrade()
+                        end
+                    end)
+                end
+            end
+        end
+        return
+    end
+
+    if event == "PLAYER_REGEN_ENABLED" then
+        if UIErrorsFrame then
+            UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+        end
+        return
+    end
+
     if event == "LFG_OFFER_CONTINUE" then
         if AmelieDB and AmelieDB.autoTagAlong == true then
             for i = 1, 4 do
@@ -123,7 +209,7 @@ end)
 local function CreatePQOptionsPanel()
     if pqOptionsFrame then return pqOptionsFrame end
     local f = CreateFrame("Frame", "AmelieOptionsFrame", UIParent, "BackdropTemplate")
-    f:SetSize(435, 538)
+    f:SetSize(435, 565)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
     f:SetMovable(true)
@@ -276,10 +362,33 @@ AmelieDB.thankBuffWhisper = val
 end,
 },
 {
-label = "|cff888888TBA|r",
-get = function() return false end,
-set = function() end,
+label = "Mute Error Speech & Hide Combat Error Text",
+get = function() return (AmelieDB and AmelieDB.suppressErrorsAll) and true or false end,
+set = function(val)
+AmelieDB = AmelieDB or {}
+AmelieDB.suppressErrorsAll = val
+if SetCVar then
+SetCVar("Sound_EnableErrorSpeech", val and "0" or "1")
+end
+if UIErrorsFrame then
+if val and InCombatLockdown() then
+UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+else
+UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+end
+end
+end,
 },
+
+{
+label = "Auto-Accept Friend/Guild Invites & Trades",
+get = function() return (AmelieDB and AmelieDB.autoAcceptSocial) and true or false end,
+set = function(val)
+AmelieDB = AmelieDB or {}
+AmelieDB.autoAcceptSocial = val
+end,
+},
+
 }
 for idx, opt in ipairs(optionsList) do
     local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
@@ -309,7 +418,7 @@ end
 
 local wcCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
 wcCheck:SetSize(22, 22)
-wcCheck:SetPoint("TOPLEFT", 16, -451)
+wcCheck:SetPoint("TOPLEFT", 16, -478)
 local wcCheckLabel = wcCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 wcCheckLabel:SetPoint("LEFT", wcCheck, "RIGHT", 0, 0)
 wcCheckLabel:SetText("Enable War Supply Crate Tracker (/wc)")

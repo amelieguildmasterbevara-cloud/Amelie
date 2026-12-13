@@ -260,7 +260,7 @@ local function OpenFramesPanel()
             end
         end)
 
-        framesPanel.raidDispelOnlyCB = AddFramesCheckbox(-298, "Raid Frames: Show Dispellable Debuffs Only", function(self)
+        framesPanel.raidDispelOnlyCB = AddFramesCheckbox(-298, "Party & Raid Frames: Show Dispellable Debuffs Only", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.raidDispellableOnly = self:GetChecked() and true or false
             if ns.RefreshAllCustomRaidCells then
@@ -268,7 +268,7 @@ local function OpenFramesPanel()
             end
         end)
 
-        framesPanel.raidClassColorCB = AddFramesCheckbox(-326, "Raid Frames: Class-Colored Health Bars", function(self)
+        framesPanel.raidClassColorCB = AddFramesCheckbox(-326, "Party & Raid Frames: Class-Colored Health Bars", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.raidClassColor = self:GetChecked() and true or false
             if ns.RefreshAllCustomRaidCells then

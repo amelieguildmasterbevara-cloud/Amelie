@@ -1,6 +1,6 @@
 # Amelie — File Layout & Architecture
 
-The original single `Amelie.lua` (7,198 lines) was split into 33 modular files.  
+The original single `Amelie.lua` (7,198 lines) was split into 34 modular files.  
 Load order is defined in `Amelie.toc` and **must not be reordered**: later files import functions and values exported by earlier ones.
 
 | # | File | Contents | Original lines | Lines now |
@@ -11,33 +11,34 @@ Load order is defined in `Amelie.toc` and **must not be reordered**: later files
 | 4 | `DmToggle.lua` | `/dmtoggle` — Faded-glass Damage Meter, Bars, Cooldown Manager, PvP tab-target, and Quest tracker toggles | 254-410 | ~115 |
 | 5 | `SpecSwap.lua` | `/specswap` — specialization, talent loadout, and equipment set switcher | 411-819 | 419 |
 | 6 | `LoginCVars.lua` | Login CVars, saved UI visibility restore, DynamicCam tweaks, and `/rl` | 820-869 | 58 |
-| 7 | `ActionBarsCore.lua` | Action bar, Unit Frame, Raid, Map, Damage Meter, & Castbar config, shared helpers, button skinning, resize, hotkey text, drag/fade handlers | 870-1353 | ~517 |
+| 7 | `ActionBarsCore.lua` | Action bar, Unit Frame, Party/Raid, Map, Damage Meter, & Castbar config, shared helpers, button skinning, resize, hotkey text, drag/fade handlers | 870-1353 | ~517 |
 | 8 | `MicroBars.lua` | Bag/Menu/Pet/Stance bar visibility and combat-safe movers, Extra Action Button, and LFG anchors | 1354-1689 | ~360 |
-| 9 | `CooldownViewer.lua` | Cooldown viewer scale/padding/rows, end-caps, buff test preview, and viewer movers | 1690-2145 | 477 |
+| 9 | `CooldownViewer.lua` | Cooldown viewer scale/padding/rows, buff test preview, and viewer movers | 1690-2145 | ~385 |
 | 10 | `UIWidgets.lua` | Shared blue panel button widgets used by `/ui`, `/kb`, `/options`, `/frames`, and War Crate window | 2146-2216 | 76 |
-| 11 | `PositionPanel.lua` | `/ui` 2-row position panel (`CreatePositionPanel`) with bar, CD viewer, Castbar, Unit Frame, Raid, Minimap, and Damage Meter controls | 2217-2969 | ~930 |
-| 12 | `BarBuilder.lua` | Bar 4 page driver, Midnight secret-safe button cooldowns, coalesced state updates, and `CreateAmelieBar` | 2970-3307 | ~340 |
-| 13 | `Keybinds.lua` | Hover keybind system (`/kb`) for keyboard, mouse buttons, mouse wheel, and account-wide binding sync | 3308-3546 | ~275 |
-| 14 | `BarsInit.lua` | `/ui` and `/kb` slash commands, bar initialization, pet battle handling, secure Bar 4 binder | 3547-3763 | 255 |
-| 15 | `Automation.lua` | Cinematics, quests/gossip, and group utilities (summon, combat rez, ready/role checks, tag-along re-queue) | 3764-4018 | 258 |
-| 16 | `ChatLoot.lua` | Faster auto-loot and copyable chat window (`/copychat`, `/cc`) | 4019-4125 | 112 |
-| 17 | `CombatBanner.lua` | Combat leave banner (`LEFT COMBAT`) | 4126-4176 | 54 |
-| 18 | `Absorbs.lua` | Custom glowing Energy-Deflector absorb shields (unit, raid & nameplates), nameplate aura scale, and combat cursor ring | 4177-4437 | 295 |
-| 19 | `BagIndicator.lua` | Auto-sell bag slot indicator, hide talking heads/quick join/status bar, anchors | 4438-4697 | 268 |
-| 20 | `Castbar.lua` | Faded-glass Player & Target Castbars, icon/timer, non-interruptible overlay, channel ticks, latency safe zone, and `/ui` movers | 4698-4897 | ~565 |
-| 21 | `UnitFrames.lua` | Faded-glass Player & Target Unit Frames with warm beech resource strip, Energy-Deflector absorbs, and glowing round class orbs | New | ~445 |
-| 22 | `RaidFrames.lua` | Faded-glass Party & Raid Frames (compact no-resource layout), Energy-Deflector absorbs, dispellable-only debuff filter, class-color toggle & test grid | New | ~415 |
-| 23 | `Maps.lua` | Clean rimless Minimap with unified white N/E/S/W compass letters & clock, zone header, coordinate cleanup, and `/ui` mover | New | ~175 |
-| 24 | `DamageMeter.lua` | Lightweight single-window faded-glass Damage Meter with Current/Overall toggle (`M`), reset (`R`), pinned player row, auto-reset on reload, and `/ui` mover | New | ~315 |
-| 25 | `Nameplates.lua` | Nameplate enhancements: target/mouseover glow, execute highlight, enemy pet/minion hiding, quest/rare markers | 4898-5165 | ~295 |
-| 26 | `ChatLinks.lua` | Clickable chat URLs, spell/quest IDs on tooltips, shift-click group invite | 5166-5235 | 76 |
-| 27 | `AutoThank.lua` | Auto-thank for outside buffs | 5236-5328 | 97 |
-| 28 | `Options.lua` | `/options` (`/op`) faded-glass panel, dimmed inactive toggles, potato/anti-stutter presets, and quick-action buttons | 5329-5699 | ~395 |
-| 29 | `WarCrateCore.lua` | War Supply Crate tracker: zones, DB, map pins, zone-safe shard detection, and drop coordinates | 5700-6000 | ~320 |
-| 30 | `WarCrateEvents.lua` | War Supply Crate tracker: announce/broadcast, shard calibration, minimap vignette scanner, events | 6001-6490 | ~513 |
-| 31 | `WarCrateUI.lua` | War Supply Crate tracker: countdown state, tracker window, refresh, slash commands (`/wc`, `/warcrate`) | 6491-7117 | 646 |
-| 32 | `ChatHistory.lua` | Up/Down arrow chat history recall (persistent across reloads) | 7118-7199 | 86 |
-| 33 | `Frames.lua` | `/frames` faded-glass panel: custom unit/raid frame toggles, dispellable debuffs filter, raid class colors, numeric health, absorb shields, and nameplate highlights | 7200-7425 | ~335 |
+| 11 | `PositionPanel.lua` | `/ui` position panel (`CreatePositionPanel`) with bar, CD viewer, Castbar, Unit Frame, independent Party & Raid, Minimap, Damage Meter, and Profile Export/Import controls | 2217-2969 | ~945 |
+| 12 | `ProfileShare.lua` | Lightweight, safe `AmelieDB` profile Export / Import pop-up (`!AMELIE1!` serializer, filtering local history & CVar backups) | New | ~225 |
+| 13 | `BarBuilder.lua` | Bar 4 page driver, Midnight secret-safe button cooldowns, coalesced state updates, and `CreateAmelieBar` | 2970-3307 | ~340 |
+| 14 | `Keybinds.lua` | Hover keybind system (`/kb`) for keyboard, mouse buttons, mouse wheel, and account-wide binding sync | 3308-3546 | ~275 |
+| 15 | `BarsInit.lua` | `/ui` and `/kb` slash commands, bar initialization, pet battle handling, secure Bar 4 binder | 3547-3763 | 255 |
+| 16 | `Automation.lua` | Cinematics, quests/gossip, and group utilities (summon, combat rez, ready/role checks, tag-along re-queue) | 3764-4018 | 258 |
+| 17 | `ChatLoot.lua` | Faster auto-loot and copyable chat window (`/copychat`, `/cc`) | 4019-4125 | 112 |
+| 18 | `CombatBanner.lua` | Combat leave banner (`LEFT COMBAT`) | 4126-4176 | 54 |
+| 19 | `Absorbs.lua` | Custom glowing Energy-Deflector absorb shields (unit, party/raid & nameplates), nameplate aura scale, and combat cursor ring | 4177-4437 | 295 |
+| 20 | `BagIndicator.lua` | Auto-sell bag slot indicator, hide talking heads/quick join/status bar, anchors | 4438-4697 | 268 |
+| 21 | `Castbar.lua` | Faded-glass Player & Target Castbars, icon/timer, non-interruptible overlay, channel ticks, latency safe zone, and `/ui` movers | 4698-4897 | ~565 |
+| 22 | `UnitFrames.lua` | Faded-glass Player (with warm beech resource strip) & Target (full-height health bar) Unit Frames, Energy-Deflector absorbs, and glowing round class orbs | New | ~445 |
+| 23 | `RaidFrames.lua` | Independent Faded-glass Party & Raid Frames (compact no-resource layout), Energy-Deflector absorbs, shared dispellable-only debuff filter, class-color toggle & test previews | New | ~470 |
+| 24 | `Maps.lua` | Clean rimless Minimap with unified white N/E/S/W compass letters & clock, zone header, coordinate cleanup, and `/ui` mover | New | ~175 |
+| 25 | `DamageMeter.lua` | Lightweight single-window faded-glass Damage Meter with Current/Overall toggle (`M`), reset (`R`), pinned player row, auto-reset on reload, and `/ui` mover | New | ~315 |
+| 26 | `Nameplates.lua` | Nameplate enhancements: target/mouseover glow, execute highlight, enemy pet/minion hiding, quest/rare markers | 4898-5165 | ~295 |
+| 27 | `ChatLinks.lua` | Clickable chat URLs, spell/quest IDs on tooltips, shift-click group invite | 5166-5235 | 76 |
+| 28 | `AutoThank.lua` | Auto-thank for outside buffs | 5236-5328 | 97 |
+| 29 | `Options.lua` | `/options` (`/op`) faded-glass panel, dimmed inactive toggles, error speech & combat error text suppression, auto-accept friend/guild invites & trades, potato/anti-stutter presets, and quick-action buttons | 5329-5699 | ~455 |
+| 30 | `WarCrateCore.lua` | War Supply Crate tracker: zones, DB, map pins, zone-safe shard detection, and drop coordinates | 5700-6000 | ~320 |
+| 31 | `WarCrateEvents.lua` | War Supply Crate tracker: announce/broadcast, shard calibration, minimap vignette scanner, events | 6001-6490 | ~513 |
+| 32 | `WarCrateUI.lua` | War Supply Crate tracker: countdown state, tracker window, refresh, slash commands (`/wc`, `/warcrate`) | 6491-7117 | 646 |
+| 33 | `ChatHistory.lua` | Up/Down arrow chat history recall (persistent across reloads) | 7118-7199 | 86 |
+| 34 | `Frames.lua` | `/frames` faded-glass panel: custom unit & party/raid frame toggles, shared dispellable debuffs filter, party/raid class colors, numeric health, absorb shields, and nameplate highlights | 7200-7425 | ~335 |
 
 ---
 
@@ -50,7 +51,7 @@ Every file (except `Core.lua`, which initializes it) starts with:
 `ns` is the shared table WoW passes to every file listed in `Amelie.toc`.
 
 * **Functions, tables, and constants** used by other files are exported right after they are defined (`ns.Name = Name`) and imported at the top of the files that need them (`local Name = ns.Name`). The import block sits under the `-- Shared from earlier files` comment.
-* **Values that get reassigned** (for example `uiUnlocked`, `keybindMode`, `selectedBarID`, `posPanel`, `buffTestCount`, `castbarTestMode`, `targetCastbarTestMode`, `unitFrameTestMode`, `raidFrameTestMode`, `dmTestMode`, `activeCratePinZone`) cannot be copied into a local, so every file reads and writes them as `ns.Name`. Each file lists the ones it touches in a comment under its imports.
+* **Values that get reassigned** (for example `uiUnlocked`, `keybindMode`, `selectedBarID`, `posPanel`, `buffTestCount`, `castbarTestMode`, `targetCastbarTestMode`, `unitFrameTestMode`, `partyFrameTestMode`, `raidFrameTestMode`, `dmTestMode`, `activeCratePinZone`) cannot be copied into a local, so every file reads and writes them as `ns.Name`. Each file lists the ones it touches in a comment under its imports.
 * **Globals** (`AmelieDB`, slash command tables, `Amelie_*` functions) work across files as before.
 
 ## Adding or Moving Code
@@ -63,5 +64,5 @@ Every file (except `Core.lua`, which initializes it) starts with:
 ## Notes
 
 * `Core.lua` contains the main header comment from the original single-file addon.
-* The `Media` folder (end caps, sounds) stays in the addon folder with unchanged paths.
+* The `Media` folder (sounds, textures) stays in the addon folder with unchanged paths.
 * Code from the former nameplate-to-options and War Crate sections retains its original indentation from the single-file split.
