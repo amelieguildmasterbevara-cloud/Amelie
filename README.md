@@ -87,3 +87,7 @@ Customizable action bars, matched faded-glass Player & Target castbars, and cool
 * **`/dmtoggle`** — Toggle the Faded-Glass Damage Meter (Shift: Bars 2–4 | Ctrl: PvP Tab Target | Alt: Quest Tracker).
 * **`/copychat`** or **`/cc`** — Open clean copyable chat log (or Shift + Click any chat tab).
 * **Up / Down Arrow (in Chat Box)** — Recall your last 50 sent messages and slash commands without holding Alt (persistent across reloads).
+* **`/specswap`** — Cycle specialization, talent loadout & equipment set (toggles between your first 2 specs by default; hold **Ctrl** to toggle matching talent loadouts & equipment sets with the same name, **Shift** for 3rd, or **Alt** for 4th — e.g., `DRUID:1-2/3/4`).
+  * **Example:** `/specswap MONK:2-3/1 Druid:2-3/1/4` (Shift + Alt click to swap directly, Ctrl + `/specswap` to sync equipment and talents).
+* **`/rl`** — Reload the UI. *Pair with **[!AmelieBugGrabber](https://github.com)** for clean, zero-bloat bug catching (with layered Arcane alert sound & `/amelie crates` sighting logger)—and the Jurassic Park sound works!*
+
