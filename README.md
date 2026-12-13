@@ -65,6 +65,8 @@ Customizable action bars, matched faded-glass Player & Target castbars, and cool
 
 ## Nameplate Enhancements (`/frames`)
 
+* **Faded-Glass Player & Target Unit Frames (`Player` / `Target` in `/ui`):** Sleek translucent dark-glass health bars with crisp white names, abbreviated numeric health readouts, smart spec-aware bottom resource bar on Player (showing live **Green / Yellow / Red Stagger** on Brewmaster Monk, **Insanity / Astral Power / Maelstrom** on Shadow, Balance, and Elemental, and a warm **beech** resource strip on other specs—with a clean full-height health bar on Target), Energy-Deflector absorb shields, and live **Test Unit Frames** preview mode.
+* **Hide Pet Bar & Guardian Icons (`/op`):** Optional toggle to hide both the Pet Action Bar and temporary guardian/totem frames (such as Brewmaster's Niuzao) without combat taint.
 * **Clean Numeric Health Readouts (`/frames`):** Toggle crisp, secret-safe health numbers on Player, Target, and enemy/neutral nameplates using Blizzard's native nameplate font.
 * **Hide Friendly NPC, Mount Vendor & Pet Names (`/frames`):** Optional toggle to declutter cities and hubs by hiding floating names on friendly NPCs, Mammoth/Brutosaur mount vendors, and pets.
 * **Hide Enemy Pet & Minion Nameplates (`/frames`):** Optional toggle to hide cluttered enemy pet, guardian, and minion nameplates in Battlegrounds and large AoE pulls while keeping your target, focus, and mouseover visible.
