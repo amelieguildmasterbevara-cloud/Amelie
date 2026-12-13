@@ -50,7 +50,7 @@ Customizable action bars, matched faded-glass Player & Target castbars, and cool
 ## Quality-of-Life & Dungeon/PvP Automation
 
 * **Midnight War Crate Rotation Tracker (`/wc` / `/warcrate`):** Auto-sorting faded-glass tracker for **The Coiled Isle, Slayer's Rise, Voidstorm, Eversong Woods, Zul'Aman, and Harandar** with shard-offset rotation prediction, flight-vector landing pins, group timer sync, Shift + Left-Click / drag-and-drop shard swapping, and one-click raid rally map pins.
-* **Target, Player & Nameplates Unit Health Numbers & Spell ID on tooltip (**`/ui`**):** Toggeable
+* **Target, Player & Nameplates Unit Health Numbers & Spell ID on tooltip (/frames):** Toggleable
 * **Mute Error Speech & Hide Combat Error Text (`/op`):** Optional toggle to silence error voice lines (*"That ability is not ready yet"*) and suppress red top-center error text spam during combat while keeping out-of-combat alerts intact.
 * **Auto-Accept Friend/Guild Invites & Trades (`/op`):** Automatically accepts party invites from Battle.net friends, character friends, and guild members, plus safe auto-accept for trades initiated by party/raid members, friends, or guildmates.
 * **Disable Greyscale Ghost Screen Effect (`/op`):** Optional toggle to remove the washed-out greyscale death screen filter while running back as a ghost.
@@ -93,7 +93,7 @@ Customizable action bars, matched faded-glass Player & Target castbars, and cool
 * **Up / Down Arrow (in Chat Box)** — Recall your last 50 sent messages and slash commands without holding Alt (persistent across reloads).
 * **`/specswap`** — Cycle specialization, talent loadout & equipment set (toggles between your first 2 specs by default; hold **Ctrl** to toggle matching talent loadouts & equipment sets with the same name, **Shift** for 3rd, or **Alt** for 4th — e.g., `DRUID:1-2/3/4`).
     * **Example:** `/specswap MONK:2-3/1 Druid:2-3/1/4` (Shift + Alt click to swap directly, Ctrl + `/specswap` to sync equipment and talents).
-* **`/gg`** — Leaves the arena but you still see the showboard.
+* **`/gg`** — Leaves the arena but you still see the scoreboard.
 * **`/rl`** — Reload the UI. *Pair with **[!AmelieBugGrabber](https://github.com)** for clean, zero-bloat bug catching (with layered Arcane alert sound & `/amelie crates` sighting logger)—and the Jurassic Park sound works!*
 
 ---
