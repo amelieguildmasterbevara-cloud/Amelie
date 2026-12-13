@@ -120,6 +120,24 @@ local function GetOrCreateNameplateExtras(nameplate)
     return ext
 end
 
+local function ShouldHideEnemyPetNameplate(unit)
+    if not (AmelieDB and AmelieDB.hideEnemyPetNames) then return false end
+    if not unit or not UnitExists(unit) then return false end
+    if UnitIsPlayer(unit) then return false end
+    if not UnitCanAttack("player", unit) then return false end
+    -- Keep target, focus, and mouseover visible so you can always click/track them
+    if UnitIsUnit(unit, "target") or UnitIsUnit(unit, "focus") or UnitIsUnit(unit, "mouseover") then
+        return false
+    end
+    if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(unit) then
+        return true
+    end
+    if UnitCreatureFamily and UnitCreatureFamily(unit) ~= nil and UnitPlayerControlled and UnitPlayerControlled(unit) then
+        return true
+    end
+    return false
+end
+
 local function UpdateNameplate3Features(unit)
     if EditModeManagerFrame and EditModeManagerFrame:IsShown() then return end
     if not unit or (issecretvalue and issecretvalue(unit)) or type(unit) ~= "string" or not unit:match("^nameplate%d+$") then return end
@@ -131,6 +149,17 @@ local function UpdateNameplate3Features(unit)
         ext:Hide()
         return
     end
+
+    if ShouldHideEnemyPetNameplate(unit) then
+        if nameplate.UnitFrame then
+            nameplate.UnitFrame:SetAlpha(0)
+        end
+        ext:Hide()
+        return
+    elseif nameplate.UnitFrame and nameplate.UnitFrame:GetAlpha() == 0 then
+        nameplate.UnitFrame:SetAlpha(1)
+    end
+
     ext:Show()
 
     local isTarget = UnitIsUnit(unit, "target")

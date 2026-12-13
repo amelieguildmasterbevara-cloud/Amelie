@@ -251,8 +251,25 @@ if ns.uiUnlocked then
     else
         ns.buffTestCount = 0
         UpdateBuffTestPreview()
+        ns.castbarTestMode = false
+        if ns.UpdateCastbarTestPreview then
+            ns.UpdateCastbarTestPreview()
+        end
         panel:Hide()
         print("|cff00ccff[Amelie]|r UI |cff88ccee[LOCKED]|r and layout saved.")
     end
 PlaySound(850)
 end
+
+-- Enforce Account-Wide keybind set (1) across all characters & spec swaps
+local bindSyncFrame = CreateFrame("Frame")
+bindSyncFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+bindSyncFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+bindSyncFrame:SetScript("OnEvent", function()
+    if InCombatLockdown() then return end
+    if GetCurrentBindingSet and GetCurrentBindingSet() == 2 then
+        LoadBindings(1)
+        SaveBindings(1)
+    end
+    RefreshAllHotkeyTexts()
+end)

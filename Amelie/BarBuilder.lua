@@ -62,31 +62,6 @@ local function SafeUpdateButtonCooldown(button)
         end
     end
 end
-
-local function SafeUpdateButtonCooldown(button)
-    if not button or not button.cooldown then return end
-    local slot = SecureButton_GetModifiedAttribute(button, "action") or button.action or button:GetID()
-    if not slot then return end
-
-    if C_ActionBar and C_ActionBar.GetActionCooldownDuration and button.cooldown.SetCooldownFromDurationObject then
-        local durationObj = C_ActionBar.GetActionCooldownDuration(slot)
-        if durationObj then
-            button.cooldown:SetCooldownFromDurationObject(durationObj)
-        else
-            button.cooldown:Clear()
-        end
-    elseif C_ActionBar and C_ActionBar.GetActionCooldown then
-        local info = C_ActionBar.GetActionCooldown(slot)
-        if info and info.startTime and info.duration and (not issecretvalue or (not issecretvalue(info.startTime) and not issecretvalue(info.duration))) then
-            if info.isEnabled and info.duration > 0 then
-                button.cooldown:SetCooldown(info.startTime, info.duration, info.modRate or 1)
-            else
-                button.cooldown:Clear()
-            end
-        end
-    end
-end
-
 local function CreateAmelieBar(cfg)
     local scale = GetIconScalePercent() / 100
     local padding = GetIconPadding()
@@ -251,13 +226,17 @@ end
                 SafeUpdateButtonCooldown(self)
             elseif event == "ACTIONBAR_UPDATE_USABLE" or event == "SPELL_UPDATE_USABLE" then
                 RefreshButtonUsableOnly(self)
-            else
-                ForceRefreshButtonState(self)
-                if event == "PLAYER_MOUNT_DISPLAY_CHANGED" or event == "UPDATE_BONUS_ACTIONBAR" then
-                    C_Timer.After(0.15, function()
-                        ForceRefreshButtonState(self)
-                    end)
+            elseif event == "ACTIONBAR_UPDATE_STATE" then
+                if self.UpdateState then
+                    self:UpdateState()
                 end
+            else
+                if self._pendingFullRefresh then return end
+                self._pendingFullRefresh = true
+                C_Timer.After(0.05, function()
+                    self._pendingFullRefresh = false
+                    ForceRefreshButtonState(self)
+                end)
             end
         end)
 

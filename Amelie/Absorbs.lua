@@ -26,11 +26,27 @@ local function UpdateUnitAbsorbBar(unit)
         if absorbBars[unit] then absorbBars[unit]:Hide() end
         return
     end
-    local unitFrame = (unit == "player") and PlayerFrame or TargetFrame
-    if not unitFrame then return end
 
-    local hb = FindModernUnitHealthBar(unitFrame)
+    -- Prefer custom Amelie faded-glass unit frames when enabled
+    local customUF = ns.GetCustomUnitFrame and ns.GetCustomUnitFrame(unit)
+    local hb
+    if customUF and customUF.HealthBar and (AmelieDB == nil or AmelieDB.useCustomUnitFrames ~= false) then
+        hb = customUF.HealthBar
+    else
+        local unitFrame = (unit == "player") and PlayerFrame or TargetFrame
+        if not unitFrame then return end
+        hb = FindModernUnitHealthBar(unitFrame)
+    end
     if not hb then return end
+
+    -- Re-parent existing absorb bar if user toggled between custom and Blizzard frames
+    if absorbBars[unit] and absorbBars[unit]:GetParent() ~= hb then
+        absorbBars[unit]:SetParent(hb)
+        absorbBars[unit]:SetFrameStrata(hb:GetFrameStrata())
+        absorbBars[unit]:SetFrameLevel(hb:GetFrameLevel() + 10)
+        absorbBars[unit]:ClearAllPoints()
+        absorbBars[unit]:SetAllPoints(hb)
+    end
 
         local sb = absorbBars[unit]
     if not sb then
@@ -445,6 +461,9 @@ function ns.RefreshAllAbsorbOverlays()
     end
     UpdateUnitAbsorbBar("player")
     UpdateUnitAbsorbBar("target")
+    if ns.RefreshCustomRaidAbsorbs then
+        ns.RefreshCustomRaidAbsorbs()
+    end
     for frame, sb in pairs(compactAbsorbBars) do
         if AmelieDB and AmelieDB.showCustomAbsorbs == false then
             sb:Hide()

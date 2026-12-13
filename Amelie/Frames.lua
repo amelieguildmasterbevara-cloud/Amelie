@@ -131,7 +131,7 @@ local function OpenFramesPanel()
     if not framesPanel then
         framesPanel = CreateFrame("Frame", "AmelieFramesPanel", UIParent, "BackdropTemplate")
         tinsert(UISpecialFrames, "AmelieFramesPanel")
-        framesPanel:SetSize(435, 300)
+        framesPanel:SetSize(435, 440)
         framesPanel:SetPoint("CENTER")
         framesPanel:SetFrameStrata("DIALOG")
         framesPanel:SetMovable(true)
@@ -196,13 +196,19 @@ local function OpenFramesPanel()
             ApplyUnitFrameHealthSettings()
         end)
 
-        framesPanel.npcCB = AddFramesCheckbox(-74, "Hide Friendly NPC, Mount Vendor & Pet Names", function(self)
+                framesPanel.npcCB = AddFramesCheckbox(-74, "Hide Friendly NPC, Mount Vendor & Pet Names", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.hideFriendlyNPCNames = self:GetChecked() and true or false
             ApplyUnitFrameHealthSettings()
         end)
 
-        framesPanel.absorbCB = AddFramesCheckbox(-102, "Show Glowing Absorb Shields (Unit, Party & Raid Frames)", function(self)
+        framesPanel.enemyPetCB = AddFramesCheckbox(-102, "Hide Enemy Pet & Minion Nameplates (BG / AoE)", function(self)
+            AmelieDB = AmelieDB or {}
+            AmelieDB.hideEnemyPetNames = self:GetChecked() and true or false
+            if ns.RefreshAllNameplate3Features then ns.RefreshAllNameplate3Features() end
+        end)
+
+        framesPanel.absorbCB = AddFramesCheckbox(-130, "Show Glowing Absorb Shields (Unit, Party & Raid Frames)", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.showCustomAbsorbs = self:GetChecked() and true or false
             if ns.RefreshAllAbsorbOverlays then
@@ -210,26 +216,70 @@ local function OpenFramesPanel()
             end
         end)
 
-        framesPanel.targetGlowCB = AddFramesCheckbox(-130, "Target Cyan-Blue Glow & Chevrons (> <)", function(self)
+        framesPanel.targetGlowCB = AddFramesCheckbox(-158, "Target Cyan-Blue Glow & Chevrons (> <)", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.hideTargetGlow = not self:GetChecked()
             if ns.RefreshAllNameplate3Features then ns.RefreshAllNameplate3Features() end
         end)
 
-        framesPanel.mouseoverGlowCB = AddFramesCheckbox(-158, "Mouseover Nameplate Glow (for @mouseover spells)", function(self)
+        framesPanel.mouseoverGlowCB = AddFramesCheckbox(-186, "Mouseover Nameplate Glow (for @mouseover spells)", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.hideMouseoverGlow = not self:GetChecked()
             if ns.RefreshAllNameplate3Features then ns.RefreshAllNameplate3Features() end
         end)
 
-        framesPanel.executeGlowCB = AddFramesCheckbox(-186, "Execute / Low-HP Nameplate Highlight (SW:D)", function(self)
+                framesPanel.executeGlowCB = AddFramesCheckbox(-214, "Execute / Low-HP Nameplate Highlight (SW:D)", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.hideExecuteGlow = not self:GetChecked()
             if ns.RefreshAllNameplate3Features then ns.RefreshAllNameplate3Features() end
         end)
 
+        framesPanel.customUnitFramesCB = AddFramesCheckbox(-242, "Use Custom Faded-Glass Unit Frames (Player & Target)", function(self)
+            if InCombatLockdown() then
+                self:SetChecked(AmelieDB == nil or AmelieDB.useCustomUnitFrames ~= false)
+                print("|cffff0000Cannot toggle custom unit frames while in combat!|r")
+                return
+            end
+            AmelieDB = AmelieDB or {}
+            AmelieDB.useCustomUnitFrames = self:GetChecked() and true or false
+            if ns.RefreshCustomUnitFramesVisibility then
+                ns.RefreshCustomUnitFramesVisibility()
+            end
+        end)
+
+        framesPanel.customRaidFramesCB = AddFramesCheckbox(-270, "Use Custom Faded-Glass Party & Raid Frames", function(self)
+            if InCombatLockdown() then
+                self:SetChecked(AmelieDB == nil or AmelieDB.useCustomRaidFrames ~= false)
+                print("|cffff0000Cannot toggle custom raid frames while in combat!|r")
+                return
+            end
+            AmelieDB = AmelieDB or {}
+            AmelieDB.useCustomRaidFrames = self:GetChecked() and true or false
+            if ns.RefreshCustomRaidFramesVisibility then
+                ns.RefreshCustomRaidFramesVisibility()
+            end
+        end)
+
+        framesPanel.raidDispelOnlyCB = AddFramesCheckbox(-298, "Raid Frames: Show Dispellable Debuffs Only", function(self)
+            AmelieDB = AmelieDB or {}
+            AmelieDB.raidDispellableOnly = self:GetChecked() and true or false
+            if ns.RefreshAllCustomRaidCells then
+                ns.RefreshAllCustomRaidCells()
+            end
+        end)
+
+        framesPanel.raidClassColorCB = AddFramesCheckbox(-326, "Raid Frames: Class-Colored Health Bars", function(self)
+            AmelieDB = AmelieDB or {}
+            AmelieDB.raidClassColor = self:GetChecked() and true or false
+            if ns.RefreshAllCustomRaidCells then
+                ns.RefreshAllCustomRaidCells()
+            end
+        end)
+
         local note = framesPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        note:SetPoint("TOPLEFT", 18, -220)
+        note:SetPoint("TOPLEFT", 18, -360)
+
+
         note:SetWidth(395)
         note:SetJustifyH("LEFT")
         note:SetTextColor(0.68, 0.82, 0.90, 1)
@@ -259,19 +309,30 @@ local function OpenFramesPanel()
 
     framesPanel.healthCB:SetChecked(AmelieDB and AmelieDB.showUnitFrameHealth and true or false)
     framesPanel.npcCB:SetChecked(AmelieDB and AmelieDB.hideFriendlyNPCNames and true or false)
+    framesPanel.enemyPetCB:SetChecked(AmelieDB and AmelieDB.hideEnemyPetNames and true or false)
     framesPanel.absorbCB:SetChecked(AmelieDB == nil or AmelieDB.showCustomAbsorbs ~= false)
     framesPanel.targetGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideTargetGlow))
     framesPanel.mouseoverGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideMouseoverGlow))
-    framesPanel.executeGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideExecuteGlow))
+        framesPanel.executeGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideExecuteGlow))
+    framesPanel.customUnitFramesCB:SetChecked(AmelieDB == nil or AmelieDB.useCustomUnitFrames ~= false)
+    framesPanel.customRaidFramesCB:SetChecked(AmelieDB == nil or AmelieDB.useCustomRaidFrames ~= false)
+    framesPanel.raidDispelOnlyCB:SetChecked(AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false)
+    framesPanel.raidClassColorCB:SetChecked(AmelieDB and AmelieDB.raidClassColor == true)
 
     for _, cb in ipairs({
         framesPanel.healthCB,
         framesPanel.npcCB,
+        framesPanel.enemyPetCB,
         framesPanel.absorbCB,
         framesPanel.targetGlowCB,
         framesPanel.mouseoverGlowCB,
         framesPanel.executeGlowCB,
+        framesPanel.customUnitFramesCB,
+        framesPanel.customRaidFramesCB,
+        framesPanel.raidDispelOnlyCB,
+        framesPanel.raidClassColorCB,
     }) do
+
         cb:UpdateLabelColor()
     end
 

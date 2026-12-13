@@ -108,65 +108,11 @@ Amelie_ToggleActionBars()
 end
 return
 end
-    AmelieDB = AmelieDB or {}
-    local shouldHide = false
-    if DamageMeter and DamageMeter:IsShown() then
-        shouldHide = true
-    elseif _G["DetailsBaseFrame1"] and _G["DetailsBaseFrame1"]:IsShown() then
-        shouldHide = true
-    end
-    AmelieDB.hideDamageMeter = shouldHide
-
-    local toggledAny = false
-
-    if DamageMeter then
-        toggledAny = true
-        if shouldHide then
-            DamageMeter:Hide()
-        else
-            DamageMeter:Show()
-        end
-    end
-
-    if _G["DetailsBaseFrame1"] then
-        toggledAny = true
-        for i = 1, 10 do
-            local f = _G["DetailsBaseFrame" .. i]
-            if f then
-                if shouldHide then f:Hide() else f:Show() end
-            end
-        end
-        local status = shouldHide and "|cffff3333[OFF]|r" or "|cff00ff00[ON]|r"
-        print("|cffffd100[UI Toggle]|r Details!: " .. status)
-    end
-
-    if not toggledAny then
-        local current = GetCVarBool("damageMeterEnabled")
-        SetCVar("damageMeterEnabled", current and "0" or "1")
+    if ns.ToggleAmelieDamageMeter then
+        ns.ToggleAmelieDamageMeter()
     end
 end
 
-local dmKeeper = CreateFrame("Frame")
-dmKeeper:RegisterEvent("PLAYER_ENTERING_WORLD")
-dmKeeper:RegisterEvent("ZONE_CHANGED_NEW_AREA")
-dmKeeper:SetScript("OnEvent", function()
-    if not (AmelieDB and AmelieDB.hideDamageMeter) then return end
-    local function EnforceHideDM()
-        if not (AmelieDB and AmelieDB.hideDamageMeter) or InCombatLockdown() then return end
-        if DamageMeter and DamageMeter:IsShown() then
-            DamageMeter:Hide()
-        end
-        for i = 1, 10 do
-            local f = _G["DetailsBaseFrame" .. i]
-            if f and f:IsShown() then
-                f:Hide()
-            end
-        end
-    end
-    EnforceHideDM()
-    C_Timer.After(0.5, EnforceHideDM)
-    C_Timer.After(1.5, EnforceHideDM)
-end)
 -- ============================================================================
 -- 6. /tabtoggle (/tabpvp) — Toggle Tab between Enemy Players Only & All Enemies
 -- ============================================================================

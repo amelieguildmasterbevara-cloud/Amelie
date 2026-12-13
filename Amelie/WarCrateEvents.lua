@@ -466,6 +466,9 @@ elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" or e
 if event == "PLAYER_ENTERING_WORLD" then
 RefreshGuildMemberCache()
 end
+if ns.ResetCachedShardID then
+ns.ResetCachedShardID()
+end
 ResolveMidnightMapIDs()
 local function RunZoneCrateCheck()
             local zKey = ns.GetPlayerCrateZone()

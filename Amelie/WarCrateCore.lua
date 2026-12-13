@@ -247,6 +247,9 @@ ns.EnsureWarCrateDB = EnsureWarCrateDB
     end
 
     local cachedShardID = nil
+    ns.ResetCachedShardID = function()
+        cachedShardID = nil
+    end
     local function DetectCurrentShardID()
         for _, unit in ipairs({ "target", "mouseover", "focus", "npc" }) do
             if UnitExists(unit) then

@@ -74,7 +74,7 @@ local BAR_CONFIGS = {
 ns.BAR_CONFIGS = BAR_CONFIGS
 local Amelie = {}
 ns.Amelie = Amelie
-local selectorOrder = { 1, 2, 3, 4, 5, 6, "pet", "stance", "bags", "menu", "lfg", "essential", "utility", "buffs" }
+local selectorOrder = { 1, 2, 3, 4, 5, 6, "pet", "stance", "bags", "menu", "lfg", "essential", "utility", "buffs", "castbar", "targetcastbar", "playerframe", "targetframe", "raidframes", "minimap", "damagemeter" }
 ns.selectorOrder = selectorOrder
 local allAmelieButtons = {}
 ns.allAmelieButtons = allAmelieButtons
@@ -186,7 +186,8 @@ local function GetBarCenterCoords(bar)
     local cx, cy = bar:GetCenter()
     local ux, uy = UIParent:GetCenter()
     if cx and cy and ux and uy then
-        return math.floor((cx - ux) + 0.5), math.floor((cy - uy) + 0.5)
+        local scale = bar:GetScale() or 1
+        return math.floor(((cx * scale) - ux) + 0.5), math.floor(((cy * scale) - uy) + 0.5)
     end
     return 0, 0
 end

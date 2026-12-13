@@ -23,6 +23,9 @@ SlashCmdList["AmelieKB"] = function()
 SetKeybindMode(not ns.keybindMode)
 end
 local AmelieInitialized = false
+local hiddenBlizzBarParent = CreateFrame("Frame")
+hiddenBlizzBarParent:Hide()
+
 local function DisableBlizzardActionButtons()
     if InCombatLockdown() then return end
     local barNames = {
@@ -36,17 +39,42 @@ local function DisableBlizzardActionButtons()
         "MultiBar7",
         "OverrideActionBar",
     }
+    local buttonPrefixes = {
+        "ActionButton",
+        "MultiBarBottomLeftButton",
+        "MultiBarBottomRightButton",
+        "MultiBarRightButton",
+        "MultiBarLeftButton",
+        "MultiBar5Button",
+        "MultiBar6Button",
+        "MultiBar7Button",
+        "OverrideActionBarButton",
+    }
     for _, barName in ipairs(barNames) do
         local bar = _G[barName]
         if bar then
             bar:UnregisterAllEvents()
+            bar:SetParent(hiddenBlizzBarParent)
             bar:SetAlpha(0)
-            if RegisterStateDriver then
-                RegisterStateDriver(bar, "visibility", "hide")
+            bar:Hide()
+        end
+    end
+    for _, prefix in ipairs(buttonPrefixes) do
+        for i = 1, 12 do
+            local btn = _G[prefix .. i]
+            if btn then
+                btn:UnregisterAllEvents()
+                if ActionBarButtonEventsFrame and ActionBarButtonEventsFrame.UnregisterFrame then
+                    ActionBarButtonEventsFrame:UnregisterFrame(btn)
+                end
+                if ActionBarActionEventsFrame and ActionBarActionEventsFrame.UnregisterFrame then
+                    ActionBarActionEventsFrame:UnregisterFrame(btn)
+                end
             end
         end
     end
 end
+
 
 
 local initFrame = CreateFrame("Frame")
