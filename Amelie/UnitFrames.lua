@@ -212,10 +212,11 @@ local function CreateGlassUnitFrame(name, unit, holder)
             orb:Hide()
             cpContainer.Orbs[i] = orb
         end
-        f.ClassPowerFrame = cpContainer
+                        f.ClassPowerFrame = cpContainer
     end
 
     return f
+
 end
 
 local function GetActiveClassPowerInfo()
@@ -289,15 +290,17 @@ cpFrame:Hide()
 return
 end
 if ns.unitFrameTestMode and ns.uiUnlocked then
-cpFrame:Show()
-LayoutOrbs(cpFrame, 5, 4, 0.22, 0.94, 0.72)
-return
+    cpFrame:Show()
+    LayoutOrbs(cpFrame, 5, 4, 0.22, 0.94, 0.72)
+    return
 end
+
 local pType, r, g, b = GetActiveClassPowerInfo()
 if not pType then
-cpFrame:Hide()
-return
+    cpFrame:Hide()
+    return
 end
+
 if pType == "RUNES" then
 local readyCount = 0
 for i = 1, 6 do
@@ -374,14 +377,56 @@ elseif ns.ApplyHealthNumberToFontString then
 ns.ApplyHealthNumberToFontString(f.HealthText, unit)
 end
 if f.PowerBar then
-    f.PowerBar:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
-    local curP = UnitPower(unit)
-    local maxP = UnitPowerMax(unit)
-    pcall(function()
-        f.PowerBar:SetMinMaxValues(0, maxP)
-        f.PowerBar:SetValue(curP)
-    end)
+    local _, classFile = UnitClass("player")
+    local spec = GetSpecialization and GetSpecialization()
+    if classFile == "MONK" and spec == 1 then
+        -- Brewmaster Monk: Show Stagger (Green -> Yellow -> Red) in bottom strip
+        local ok = pcall(function()
+            local curStagger = UnitStagger("player") or 0
+            local maxHP = UnitHealthMax("player") or 1
+            if issecretvalue and (issecretvalue(curStagger) or issecretvalue(maxHP)) then
+                f.PowerBar:SetStatusBarColor(0.32, 0.92, 0.45, 0.92)
+                f.PowerBar:SetMinMaxValues(0, maxHP)
+                f.PowerBar:SetValue(curStagger)
+            else
+                local pct = maxHP > 0 and ((curStagger / maxHP) * 100) or 0
+                if pct >= 60 then
+                    f.PowerBar:SetStatusBarColor(0.96, 0.25, 0.25, 0.95)
+                elseif pct >= 30 then
+                    f.PowerBar:SetStatusBarColor(0.98, 0.78, 0.22, 0.92)
+                else
+                    f.PowerBar:SetStatusBarColor(0.32, 0.92, 0.45, 0.92)
+                end
+                f.PowerBar:SetMinMaxValues(0, math.max(1, maxHP))
+                f.PowerBar:SetValue(curStagger)
+            end
+        end)
+        if not ok then
+            f.PowerBar:SetMinMaxValues(0, 1)
+            f.PowerBar:SetValue(0)
+        end
+    else
+        -- Shadow Priest (Insanity), Balance Druid (Astral Power), Elemental Shaman (Maelstrom), or default Power
+        local overridePowerType
+        if Enum and Enum.PowerType then
+            if classFile == "PRIEST" and spec == 3 then
+                overridePowerType = Enum.PowerType.Insanity
+            elseif classFile == "DRUID" and spec == 1 then
+                overridePowerType = Enum.PowerType.LunarPower
+            elseif classFile == "SHAMAN" and spec == 1 then
+                overridePowerType = Enum.PowerType.Maelstrom
+            end
+        end
+        f.PowerBar:SetStatusBarColor(0.93, 0.87, 0.77, 0.91)
+        local curP = overridePowerType and UnitPower(unit, overridePowerType) or UnitPower(unit)
+        local maxP = overridePowerType and UnitPowerMax(unit, overridePowerType) or UnitPowerMax(unit)
+        pcall(function()
+            f.PowerBar:SetMinMaxValues(0, maxP)
+            f.PowerBar:SetValue(curP)
+        end)
+    end
 end
+
 
 local idx = GetRaidTargetIndex(unit)
 if idx and (not issecretvalue or not issecretvalue(idx)) then
@@ -543,6 +588,8 @@ ufEvents:RegisterUnitEvent("UNIT_POWER_UPDATE", "player", "target")
 ufEvents:RegisterUnitEvent("UNIT_MAXPOWER", "player", "target")
 ufEvents:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player", "target")
 ufEvents:RegisterUnitEvent("UNIT_NAME_UPDATE", "player", "target")
+ufEvents:RegisterUnitEvent("UNIT_AURA", "player")
+
 ufEvents:SetScript("OnEvent", function(_, event, unit)
 if event == "PLAYER_ENTERING_WORLD" then
 SetupUnitFrames()

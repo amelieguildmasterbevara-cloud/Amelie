@@ -101,16 +101,20 @@ local function ApplyUnitFrameHealthSettings()
         SetCVar("nameplateShowOnlyNameForFriendlyPlayerUnits", "0")
         SetCVar("nameplateUseClassColorForFriendlyPlayerUnitNames", "0")
 
-        if hideFriendlyNPCs then
+                if hideFriendlyNPCs then
             SetCVar("nameplateShowFriendlyNpcs", "0")
             SetCVar("SoftTargetNameplateInteract", "0")
             SetCVar("UnitNameFriendlySpecialNPCName", "0")
             SetCVar("UnitNameNPC", "0")
             SetCVar("UnitNameFriendlyPetName", "0")
+            SetCVar("UnitNameFriendlyGuardianName", "0")
+            SetCVar("UnitNameFriendlyTotemName", "0")
         else
             SetCVar("UnitNameFriendlySpecialNPCName", "1")
             SetCVar("UnitNameNPC", "1")
             SetCVar("UnitNameFriendlyPetName", "1")
+            SetCVar("UnitNameFriendlyGuardianName", "1")
+            SetCVar("UnitNameFriendlyTotemName", "1")
         end
 
         if AmelieDB and AmelieDB.disableGhostScreenEffect then
@@ -119,11 +123,47 @@ local function ApplyUnitFrameHealthSettings()
             SetCVar("ffxDeath", "1")
         end
     end
+
+        local function ApplyGuardianFramesVisibility()
+        local h = (AmelieDB and AmelieDB.hideFriendlyNPCNames) and true or false
+        if TotemFrame then
+            TotemFrame:SetAlpha(h and 0 or 1)
+            TotemFrame:EnableMouse(not h)
+        end
+        if PetFrame then
+            PetFrame:SetAlpha(h and 0 or 1)
+            PetFrame:EnableMouse(not h)
+        end
+    end
+    ApplyGuardianFramesVisibility()
+
+    if TotemFrame and TotemFrame.Update and not TotemFrame.AmelieHooked then
+        TotemFrame.AmelieHooked = true
+        hooksecurefunc(TotemFrame, "Update", ApplyGuardianFramesVisibility)
+    end
+    if PetFrame and not PetFrame.AmelieHooked then
+        PetFrame.AmelieHooked = true
+        hooksecurefunc(PetFrame, "Show", ApplyGuardianFramesVisibility)
+        if PetFrame.Update then
+            hooksecurefunc(PetFrame, "Update", ApplyGuardianFramesVisibility)
+        end
+    end
+
+
     UpdateTargetHealthOverlay()
     if ns.RefreshAllNameplate3Features then
         ns.RefreshAllNameplate3Features()
     end
 end
+
+local framesInit = CreateFrame("Frame")
+framesInit:RegisterEvent("PLAYER_LOGIN")
+framesInit:RegisterEvent("PLAYER_ENTERING_WORLD")
+framesInit:SetScript("OnEvent", function()
+    ApplyUnitFrameHealthSettings()
+end)
+
+
 ns.ApplyUnitFrameHealthSettings = ApplyUnitFrameHealthSettings
 
 -- Frames Options Window (/frames or Options -> Frames button)

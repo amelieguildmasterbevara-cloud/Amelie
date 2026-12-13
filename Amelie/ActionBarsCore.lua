@@ -6,9 +6,9 @@ local addonName, ns = ...
 -- 9. Amelie — Borderless Action Bars (1–6), Pet/Bags/Menu, /ui & /kb
 local BASE_ICON_SIZE = 50          -- Blizzard Essential Cooldown Viewer base size (80% = 40px)
 ns.BASE_ICON_SIZE = BASE_ICON_SIZE
-local DEFAULT_ICON_SCALE = 91      -- Default 91% Icon Size
+local DEFAULT_ICON_SCALE = 95      -- Default 95% Icon Size
 ns.DEFAULT_ICON_SCALE = DEFAULT_ICON_SCALE
-local DEFAULT_ICON_PADDING = -3.5  -- Default -3.5 Icon Padding
+local DEFAULT_ICON_PADDING = -2    -- Default -2 Icon Padding
 ns.DEFAULT_ICON_PADDING = DEFAULT_ICON_PADDING
 local PET_BUTTON_SIZE = 30
 ns.PET_BUTTON_SIZE = PET_BUTTON_SIZE
@@ -20,7 +20,7 @@ local BAR_CONFIGS = {
         label = "Bar 1 (Main)",
         numButtons = 12,
         startSlot = 1,
-        defaultPoint = { "CENTER", "UIParent", "CENTER", -75, -472 },
+        defaultPoint = { "CENTER", "UIParent", "CENTER", -95, -464 },
         stateDriver = "[overridebar][possessbar][shapeshift] possess; 1",
     },
     {
@@ -29,7 +29,7 @@ local BAR_CONFIGS = {
         label = "Bar 2 (Top-Left 1)",
         numButtons = 12,
         startSlot = 61,
-        defaultPoint = { "CENTER", "UIParent", "CENTER", -705, 517 },
+        defaultPoint = { "CENTER", "UIParent", "CENTER", -687, 517 },
         toggleGroup = true,
     },
     {
@@ -38,7 +38,7 @@ local BAR_CONFIGS = {
         label = "Bar 3 (Bottom Toggle)",
         numButtons = 12,
         startSlot = 49,
-        defaultPoint = { "CENTER", "UIParent", "CENTER", -705, 473 },
+        defaultPoint = { "CENTER", "UIParent", "CENTER", -686, 473 },
         toggleGroup = true,
     },
     {
@@ -47,7 +47,7 @@ local BAR_CONFIGS = {
         label = "Bar 4 (Top-Left 2)",
         numButtons = 12,
         startSlot = 25,
-        defaultPoint = { "CENTER", "UIParent", "CENTER", -705, 428 },
+        defaultPoint = { "CENTER", "UIParent", "CENTER", -687, 428 },
         stateDriver = "[overridebar][possessbar][shapeshift] possess; 3",
         toggleGroup = true,
     },
@@ -58,7 +58,7 @@ local BAR_CONFIGS = {
         numButtons = 3,
         startSlot = 37,
         vertical = true,
-        defaultPoint = { "CENTER", "UIParent", "CENTER", 243, -472 },
+        defaultPoint = { "CENTER", "UIParent", "CENTER", 247, -464 },
     },
     {
         id = 6,
@@ -71,6 +71,7 @@ local BAR_CONFIGS = {
         canHoverFade = true,
     },
 }
+
 ns.BAR_CONFIGS = BAR_CONFIGS
 local Amelie = {}
 ns.Amelie = Amelie
@@ -175,11 +176,16 @@ local function HideBlizzardActionBarsAndArt()
     if MainActionBar then
         MainActionBar:SetAlpha(0)
         MainActionBar:EnableMouse(false)
-        if not InCombatLockdown() then
-            MainActionBar:Hide()
+    end
+    for i = 1, 12 do
+        local blizzBtn = _G["ActionButton" .. i]
+        if blizzBtn then
+            blizzBtn:SetAlpha(0)
+            blizzBtn:EnableMouse(false)
         end
     end
 end
+
 ns.HideBlizzardActionBarsAndArt = HideBlizzardActionBarsAndArt
 
 local function GetBarCenterCoords(bar)

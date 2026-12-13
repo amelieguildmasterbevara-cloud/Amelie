@@ -6,10 +6,14 @@ local Amelie = ns.Amelie
 local ApplySavedHolderPosition = ns.ApplySavedHolderPosition
 local AttachDragOverlay = ns.AttachDragOverlay
 
-local DEFAULT_CD_SCALE = 91
+local DEFAULT_CD_SCALE = 95
 ns.DEFAULT_CD_SCALE = DEFAULT_CD_SCALE
-local DEFAULT_CD_PADDING = -3.5
+local DEFAULT_BUFF_SCALE = 93
+ns.DEFAULT_BUFF_SCALE = DEFAULT_BUFF_SCALE
+local DEFAULT_CD_PADDING = -2
 ns.DEFAULT_CD_PADDING = DEFAULT_CD_PADDING
+local DEFAULT_BUFF_PADDING = -4.5
+ns.DEFAULT_BUFF_PADDING = DEFAULT_BUFF_PADDING
 local DEFAULT_CD_ROWS = 1
 ns.DEFAULT_CD_ROWS = DEFAULT_CD_ROWS
 
@@ -26,14 +30,37 @@ local function GetCDViewerScalePercent(tabID)
             return AmelieDB.cdViewerScale
         end
     end
+    if targetID == "buffs" then
+        return DEFAULT_BUFF_SCALE
+    end
     return DEFAULT_CD_SCALE
 end
 ns.GetCDViewerScalePercent = GetCDViewerScalePercent
 
-local function GetCDViewerPadding()
+local function GetCDViewerPadding(tabID)
+    if tabID == "buffs" then
+        return (AmelieDB and AmelieDB.buffViewerPadding ~= nil) and AmelieDB.buffViewerPadding or DEFAULT_BUFF_PADDING
+    end
     return (AmelieDB and AmelieDB.cdViewerPadding ~= nil) and AmelieDB.cdViewerPadding or DEFAULT_CD_PADDING
 end
 ns.GetCDViewerPadding = GetCDViewerPadding
+
+local function GetCDViewerIconZoomPercent(tabID)
+    if AmelieDB then
+        if tabID == "buffs" and AmelieDB.buffViewerIconZoom ~= nil then
+            return AmelieDB.buffViewerIconZoom
+        elseif tabID == "utility" and AmelieDB.utilViewerIconZoom ~= nil then
+            return AmelieDB.utilViewerIconZoom
+        elseif AmelieDB.essViewerIconZoom ~= nil then
+            return AmelieDB.essViewerIconZoom
+        end
+    end
+    return 100
+end
+ns.GetCDViewerIconZoomPercent = GetCDViewerIconZoomPercent
+
+
+
 
 local function GetCDViewerRows()
     return (AmelieDB and AmelieDB.cdViewerRows ~= nil) and AmelieDB.cdViewerRows or DEFAULT_CD_ROWS
@@ -140,147 +167,114 @@ local function UpdateCooldownViewerEndCaps(holder, showCaps)
     end
 end
 
-
-
-
-ns.buffTestCount = 0
-local buffTestFrames = {}
-local TEST_BUFF_ICONS = {
-    135932,  -- Arcane Intellect
-    136085,  -- Mark of the Wild
-    135987,  -- Power Word: Fortitude
-    132333,  -- Battle Shout
-    4622448, -- Blessing of the Bronze
-}
-
-local function UpdateBuffTestPreview()
-    local holder = Amelie["buffs"]
-    if not holder then return end
-
-    if ns.buffTestCount <= 0 or not ns.uiUnlocked then
-        for _, f in ipairs(buffTestFrames) do
-            f:Hide()
-        end
-        return
-    end
-
-    local scale = GetCDViewerScalePercent("buffs") / 100
-    local cdPadding = GetCDViewerPadding()
-    local rows = math.max(1, math.min(4, GetCDViewerRows()))
-    local itemSize = BASE_ICON_SIZE
-
-    local actualRows = math.min(rows, ns.buffTestCount)
-    local cols = math.ceil(ns.buffTestCount / actualRows)
-    local totalHeight = (actualRows * itemSize) + ((actualRows - 1) * cdPadding)
-    local fixedBuffW = (12 * itemSize) + (11 * cdPadding)
-
-    if not InCombatLockdown() then
-        holder:SetScale(scale)
-        holder:SetSize(fixedBuffW, totalHeight)
-        if holder.config then
-            ApplySavedHolderPosition(holder, holder.config)
-        end
-    end
-
-    local centerBuffs = (AmelieDB == nil or AmelieDB.centerBuffGrowth ~= false)
-    local invertBuffs = (AmelieDB and AmelieDB.invertBuffGrowth)
-    local anchorPoint = invertBuffs and "BOTTOMLEFT" or "TOPLEFT"
-    local yDir = invertBuffs and 1 or -1
-    local holderW = holder:GetWidth() or fixedBuffW
-
-    for idx = 1, math.max(ns.buffTestCount, #buffTestFrames) do
-        local f = buffTestFrames[idx]
-        if idx <= ns.buffTestCount then
-            if not f then
-                f = CreateFrame("Frame", nil, holder)
-                f:SetSize(itemSize, itemSize)
-                f:SetFrameStrata("HIGH")
-                f:SetFrameLevel(60)
-
-                local tex = f:CreateTexture(nil, "ARTWORK")
-                tex:SetAllPoints(f)
-                tex:SetTexCoord(0.06, 0.94, 0.06, 0.94)
-                f.Icon = tex
-
-                local dur = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-                dur:SetPoint("BOTTOM", f, "BOTTOM", 0, 2)
-                dur:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
-                f.Duration = dur
-
-                buffTestFrames[idx] = f
-            end
-
-            local zeroIdx = idx - 1
-            local row = math.floor(zeroIdx / cols)
-            local col = zeroIdx % cols
-
-            local xOffset = col * (itemSize + cdPadding)
-            if centerBuffs then
-                local itemsInThisRow = (row == actualRows - 1) and (ns.buffTestCount - (row * cols)) or cols
-                local rowWidth = (itemsInThisRow * itemSize) + ((itemsInThisRow - 1) * cdPadding)
-                xOffset = ((holderW - rowWidth) / 2) + xOffset
-            end
-
-            f.Icon:SetTexture(TEST_BUFF_ICONS[idx])
-            f.Duration:SetText("|cff00ff00" .. (10 + idx * 5) .. "s|r")
-            f:SetScale(1)
-            f:SetSize(itemSize, itemSize)
-            f:ClearAllPoints()
-            f:SetPoint(anchorPoint, holder, anchorPoint, xOffset, yDir * row * (itemSize + cdPadding))
-            f:Show()
-        elseif f then
-            f:Hide()
-        end
-    end
-end
-ns.UpdateBuffTestPreview = UpdateBuffTestPreview
-
 -- Reusable scratch table to eliminate per-event garbage collection
 local activeItemsScratch = {}
 
 local function RunCooldownViewerSync(viewer, holder)
+    if ns.uiUnlocked and IsMouseButtonDown and IsMouseButtonDown("LeftButton") then return end
     local tabID = (holder.config and holder.config.id) or "essential"
     local inCombat = InCombatLockdown()
     if tabID ~= "buffs" and inCombat then return end
 
-    if not inCombat then
-        if SetCVar and GetCVar("cooldownViewerEnabled") ~= "1" then
-            SetCVar("cooldownViewerEnabled", "1")
-        end
-        if not viewer:IsShown() then
-            viewer:Show()
-        end
+
+    if SetCVar and GetCVar("cooldownViewerEnabled") ~= "1" then
+        SetCVar("cooldownViewerEnabled", "1")
+    end
+    if not viewer:IsShown() then
+        viewer:Show()
     end
 
-    if tabID == "buffs" then
-        if AmelieDB and AmelieDB.buffDefaultPos then
-            if viewer.Layout then
-                viewer:Layout()
-            end
-            return
+    if tabID == "buffs" and AmelieDB and AmelieDB.buffDefaultPos then
+        if viewer.Layout then
+            viewer:Layout()
         end
-        if not inCombat then
-            viewer:ClearAllPoints()
-            viewer:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
-        end
+        return
     end
 
-    local scale = GetCDViewerScalePercent(tabID) / 100
-    local cdPadding = GetCDViewerPadding()
+        local scale = GetCDViewerScalePercent(tabID) / 100
+    local iconZoom = GetCDViewerIconZoomPercent(tabID) / 100
+    local cdPadding = GetCDViewerPadding(tabID)
     local rows = math.max(1, math.min(4, GetCDViewerRows()))
     local itemSize = BASE_ICON_SIZE
+    local centerBuffs = (tabID == "buffs") and (AmelieDB and AmelieDB.centerBuffGrowth == true)
 
-    if not inCombat and math.abs((viewer:GetScale() or 1) - 1) > 0.001 then
-        viewer:SetScale(1)
+        holder:SetScale(scale)
+    viewer:SetScale(scale)
+    if tabID == "buffs" then
+        if centerBuffs then
+            local fixedBuffW = (12 * itemSize) + (11 * cdPadding)
+            holder:SetSize(fixedBuffW, itemSize)
+            if holder.config then
+                ApplySavedHolderPosition(holder, holder.config)
+            end
+            viewer:ClearAllPoints()
+            viewer:SetPoint("CENTER", holder, "CENTER", 0, 0)
+        else
+            -- Left-anchored growth: keep constant 1-icon size open or closed so CENTER never shifts on lock
+            holder:SetSize(itemSize, itemSize)
+            if holder.dragOverlay then
+                holder.dragOverlay:SetFrameStrata(ns.uiUnlocked and "DIALOG" or "LOW")
+            end
+            if holder.config then
+                ApplySavedHolderPosition(holder, holder.config)
+            end
+            viewer:ClearAllPoints()
+            viewer:SetPoint("LEFT", holder, "LEFT", 0, 0)
+        end
+
+        if viewer.childXPadding ~= nil then
+            viewer.childXPadding = cdPadding
+        end
+        if viewer.Layout then
+            viewer:Layout()
+        end
+        viewer:ClearAllPoints()
+        if centerBuffs then
+            viewer:SetPoint("CENTER", holder, "CENTER", 0, 0)
+        else
+            viewer:SetPoint("LEFT", holder, "LEFT", 0, 0)
+        end
+                        local bItems = (viewer.GetItemFrames and viewer:GetItemFrames()) or viewer.itemFrames
+        if bItems then
+            local visibleBuffs = {}
+            for i = 1, #bItems do
+                local bItem = bItems[i]
+                if bItem then
+                    if math.abs((bItem:GetScale() or 1) - iconZoom) > 0.001 then
+                        bItem:SetScale(iconZoom)
+                    end
+                    local hasIcon = not bItem.Icon or (bItem.Icon:IsShown() and bItem.Icon:GetTexture() ~= nil)
+                    if bItem:IsShown() and (bItem:GetAlpha() or 1) > 0.05 and hasIcon then
+                        table.insert(visibleBuffs, bItem)
+                    end
+                end
+            end
+            if centerBuffs and #visibleBuffs > 0 then
+                local step = (itemSize * iconZoom) + cdPadding
+                local totalW = (#visibleBuffs * (itemSize * iconZoom)) + ((#visibleBuffs - 1) * cdPadding)
+                local startX = -(totalW / 2) + ((itemSize * iconZoom) / 2)
+                for idx, bItem in ipairs(visibleBuffs) do
+                    local xPos = startX + ((idx - 1) * step)
+                    bItem:ClearAllPoints()
+                    bItem:SetPoint("CENTER", holder, "CENTER", xPos, 0)
+                end
+            end
+        end
+        return
+
+
     end
+
+    viewer:ClearAllPoints()
+    viewer:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+
 
     local items = (viewer.GetItemFrames and viewer:GetItemFrames()) or viewer.itemFrames
     if not items then return end
 
     wipe(activeItemsScratch)
     local count = 0
-    local totalItems = #items
-        for i = 1, totalItems do
+    for i = 1, #items do
         local item = items[i]
         if item and item:IsShown() and (item:GetAlpha() or 1) > 0.05 then
             count = count + 1
@@ -288,21 +282,12 @@ local function RunCooldownViewerSync(viewer, holder)
         end
     end
 
-
     if count == 0 then
-        if IsFlying() or IsMounted() then
-            return
-        end
-        if not inCombat then
-            local fallbackW = (12 * itemSize) + (11 * cdPadding)
-            holder._lastScale = scale
-            holder._lastW = fallbackW
-            holder._lastH = itemSize
-            holder:SetScale(scale)
-            holder:SetSize(fallbackW, itemSize)
-            if holder.config then
-                ApplySavedHolderPosition(holder, holder.config)
-            end
+        if IsFlying() or IsMounted() then return end
+        local fallbackW = (12 * itemSize) + (11 * cdPadding)
+        holder:SetSize(fallbackW, itemSize)
+        if holder.config then
+            ApplySavedHolderPosition(holder, holder.config)
         end
         return
     end
@@ -312,158 +297,145 @@ local function RunCooldownViewerSync(viewer, holder)
     local totalWidth = (cols * itemSize) + ((cols - 1) * cdPadding)
     local totalHeight = (actualRows * itemSize) + ((actualRows - 1) * cdPadding)
 
-    if not inCombat then
-        local targetW = (tabID == "buffs") and ((12 * itemSize) + (11 * cdPadding)) or totalWidth
-        if holder._lastScale ~= scale or holder._lastW ~= targetW or holder._lastH ~= totalHeight then
-            holder._lastScale = scale
-            holder._lastW = targetW
-            holder._lastH = totalHeight
-            holder:SetScale(scale)
-            holder:SetSize(targetW, totalHeight)
-            if holder.config then
-                ApplySavedHolderPosition(holder, holder.config)
-            end
-        end
+    holder:SetSize(totalWidth, totalHeight)
+    if holder.config then
+        ApplySavedHolderPosition(holder, holder.config)
     end
-
-    local centerBuffs = (tabID == "buffs") and (AmelieDB == nil or AmelieDB.centerBuffGrowth ~= false)
-    local invertBuffs = (tabID == "buffs") and (AmelieDB and AmelieDB.invertBuffGrowth)
-    local anchorPoint = invertBuffs and "BOTTOMLEFT" or "TOPLEFT"
-    local yDir = invertBuffs and 1 or -1
-    local holderW = holder:GetWidth() or totalWidth
-    local targetItemScale = (tabID == "buffs") and 1 or scale
 
     for idx = 1, count do
         local item = activeItemsScratch[idx]
         local zeroIdx = idx - 1
         local row = math.floor(zeroIdx / cols)
         local col = zeroIdx % cols
-
         local xOffset = col * (itemSize + cdPadding)
-        if centerBuffs then
-            local itemsInThisRow = (row == actualRows - 1) and (count - (row * cols)) or cols
-            local rowWidth = (itemsInThisRow * itemSize) + ((itemsInThisRow - 1) * cdPadding)
-            xOffset = ((holderW - rowWidth) / 2) + xOffset
-        end
-        local yOffset = yDir * row * (itemSize + cdPadding)
+        local yOffset = -row * (itemSize + cdPadding)
 
-        if math.abs((item:GetScale() or 1) - targetItemScale) > 0.001 then
-            item:SetScale(targetItemScale)
+                local finalItemScale = iconZoom
+        if math.abs((item:GetScale() or 1) - finalItemScale) > 0.001 then
+            item:SetScale(finalItemScale)
+        end
+
+        if math.abs((item:GetWidth() or 0) - itemSize) > 0.5 or math.abs((item:GetHeight() or 0) - itemSize) > 0.5 then
             item:SetSize(itemSize, itemSize)
         end
-
-        local curPt, curRel, curRelPt, curX, curY = item:GetPoint(1)
-        if curPt ~= anchorPoint or curRel ~= holder or curRelPt ~= anchorPoint
-            or math.abs((curX or 0) - xOffset) > 0.5 or math.abs((curY or 0) - yOffset) > 0.5 then
-            item:ClearAllPoints()
-            item:SetPoint(anchorPoint, holder, anchorPoint, xOffset, yOffset)
-        end
+        item:ClearAllPoints()
+        item:SetPoint("TOPLEFT", holder, "TOPLEFT", xOffset, yOffset)
     end
-
-    
 end
-
 
 local function SyncCooldownViewerToActionBars(viewer, holder)
-if not viewer or not holder or viewer._AmelieSyncing then return end
-if EditModeManagerFrame and EditModeManagerFrame:IsShown() then return end
-local tabID = (holder.config and holder.config.id) or "essential"
-if tabID == "buffs" and ns.buffTestCount > 0 and ns.uiUnlocked then
-UpdateBuffTestPreview()
-return
+    if not viewer or not holder or viewer._AmelieSyncing then return end
+    if EditModeManagerFrame and EditModeManagerFrame:IsShown() then return end
+    viewer._AmelieSyncing = true
+    local ok, err = pcall(RunCooldownViewerSync, viewer, holder)
+    viewer._AmelieSyncing = false
+    if not ok and err then
+        geterrorhandler()(err)
+    end
 end
-viewer._AmelieSyncing = true
-local ok, err = pcall(RunCooldownViewerSync, viewer, holder)
-viewer._AmelieSyncing = false
-if not ok and err then
-geterrorhandler()(err)
-end
-end
+
 local function SetupCooldownViewerMovers()
-local cdConfigs = {
-{
-id = "essential",
-viewerName = "EssentialCooldownViewer",
-shortLabel = "Ess CD",
-label = "Essential Cooldowns",
-defaultPoint = { "CENTER", "UIParent", "CENTER", -33, -517 },
-isBlizzMover = true,
-},
-{
-id = "utility",
-viewerName = "UtilityCooldownViewer",
-shortLabel = "Util CD",
-label = "Utility Cooldowns",
-defaultPoint = { "CENTER", "UIParent", "CENTER", -45, -422 },
-isBlizzMover = true,
-},
-{
-id = "buffs",
-viewerName = "BuffIconCooldownViewer",
-shortLabel = "Buff CD",
-label = "Tracked Buffs",
-defaultPoint = { "CENTER", "UIParent", "CENTER", -45, -378 },
-isBlizzMover = true,
-},
-}
-local queueFuncs = {}
-for _, cfg in ipairs(cdConfigs) do
-if not Amelie[cfg.id] then
-local scale = GetCDViewerScalePercent(cfg.id) / 100
-local padding = GetCDViewerPadding()
-local defaultW = (12 * BASE_ICON_SIZE) + (11 * padding)
-local holder = CreateFrame("Frame", "Amelie_" .. cfg.viewerName .. "_Holder", UIParent)
-holder.config = cfg
-holder:SetScale(scale)
-holder:SetSize(defaultW, BASE_ICON_SIZE)
-holder:SetFrameStrata("LOW")
-holder:SetFrameLevel(10)
-holder:SetClampedToScreen(false)
-holder:SetMovable(true)
-holder:SetUserPlaced(true)
-holder:SetDontSavePosition(true)
-holder:EnableMouse(false)
-ApplySavedHolderPosition(holder, cfg)
-AttachDragOverlay(holder, cfg)
-Amelie[cfg.id] = holder
-end
-local holder = Amelie[cfg.id]
-local viewer = _G[cfg.viewerName]
-if holder and viewer and not holder._viewerHooked then
-holder._viewerHooked = true
-local timerPending = false
-local delay = (cfg.id == "buffs") and 0.01 or 0.12
-local function RunQueued()
-timerPending = false
-SyncCooldownViewerToActionBars(viewer, holder)
-end
-local function QueueViewerSync()
-if timerPending then return end
-timerPending = true
-C_Timer.After(delay, RunQueued)
-end
-queueFuncs[cfg.id] = QueueViewerSync
-QueueViewerSync()
-if viewer.Layout then
-hooksecurefunc(viewer, "Layout", QueueViewerSync)
-end
-if viewer.RefreshLayout then
-hooksecurefunc(viewer, "RefreshLayout", QueueViewerSync)
-end
-viewer:HookScript("OnShow", QueueViewerSync)
-end
-end
-if next(queueFuncs) and not ns._cdSharedEventFrame then
+    local cdConfigs = {
+        {
+            id = "essential",
+            viewerName = "EssentialCooldownViewer",
+            shortLabel = "Ess CD",
+            label = "Essential Cooldowns",
+            defaultPoint = { "CENTER", "UIParent", "CENTER", 42, -513 },
+            isBlizzMover = true,
+        },
+        {
+            id = "utility",
+            viewerName = "UtilityCooldownViewer",
+            shortLabel = "Util CD",
+            label = "Utility Cooldowns",
+            defaultPoint = { "CENTER", "UIParent", "CENTER", -45, -422 },
+            isBlizzMover = true,
+        },
+        {
+            id = "buffs",
+            viewerName = "BuffIconCooldownViewer",
+            shortLabel = "Buff CD",
+            label = "Tracked Buffs",
+            defaultPoint = { "CENTER", "UIParent", "CENTER", 342, -465 },
+            isBlizzMover = true,
+        },
+    }
+    local queueFuncs = {}
+    for _, cfg in ipairs(cdConfigs) do
+        if not Amelie[cfg.id] then
+            local scale = GetCDViewerScalePercent(cfg.id) / 100
+            local padding = GetCDViewerPadding(cfg.id)
+            local defaultW = (12 * BASE_ICON_SIZE) + (11 * padding)
+
+            local holder = CreateFrame("Frame", "Amelie_" .. cfg.viewerName .. "_Holder", UIParent)
+            holder.config = cfg
+            holder:SetScale(scale)
+            holder:SetSize(defaultW, BASE_ICON_SIZE)
+            holder:SetFrameStrata("LOW")
+            holder:SetFrameLevel(10)
+            holder:SetClampedToScreen(false)
+            holder:SetMovable(true)
+            holder:SetDontSavePosition(true)
+
+            holder:EnableMouse(false)
+            ApplySavedHolderPosition(holder, cfg)
+            AttachDragOverlay(holder, cfg)
+            Amelie[cfg.id] = holder
+        end
+        local holder = Amelie[cfg.id]
+        local viewer = _G[cfg.viewerName]
+        if holder and viewer and not holder._viewerHooked then
+            holder._viewerHooked = true
+            local timerPending = false
+            local delay = (cfg.id == "buffs") and 0.01 or 0.05
+            local function RunQueued()
+                timerPending = false
+                SyncCooldownViewerToActionBars(viewer, holder)
+            end
+            local function QueueViewerSync()
+                SyncCooldownViewerToActionBars(viewer, holder)
+                if timerPending then return end
+                timerPending = true
+                C_Timer.After(delay, RunQueued)
+            end
+
+            queueFuncs[cfg.id] = QueueViewerSync
+            QueueViewerSync()
+            if viewer.Layout then
+                hooksecurefunc(viewer, "Layout", QueueViewerSync)
+            end
+            if viewer.RefreshLayout then
+                hooksecurefunc(viewer, "RefreshLayout", QueueViewerSync)
+            end
+            viewer:HookScript("OnShow", QueueViewerSync)
+        end
+    end
+    if next(queueFuncs) and not ns._cdSharedEventFrame then
         local cdEventSync = CreateFrame("Frame")
         cdEventSync:RegisterEvent("PLAYER_ENTERING_WORLD")
         cdEventSync:RegisterEvent("SPELLS_CHANGED")
         cdEventSync:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
         cdEventSync:RegisterEvent("TRAIT_CONFIG_UPDATED")
+        cdEventSync:RegisterEvent("PLAYER_REGEN_DISABLED")
+        cdEventSync:RegisterEvent("PLAYER_REGEN_ENABLED")
         cdEventSync:RegisterUnitEvent("UNIT_AURA", "player")
         cdEventSync:SetScript("OnEvent", function(_, event)
             if event == "UNIT_AURA" then
                 if queueFuncs.buffs then queueFuncs.buffs() end
+            elseif event == "PLAYER_REGEN_DISABLED" then
+                if ns.uiUnlocked and ns.SetUIUnlocked then
+                    ns.SetUIUnlocked(false)
+                end
+            elseif event == "PLAYER_REGEN_ENABLED" then
+                if Amelie_SyncAllCooldownViewers then
+                    Amelie_SyncAllCooldownViewers()
+                    C_Timer.After(0.15, Amelie_SyncAllCooldownViewers)
+                end
             else
+                if Amelie_SyncAllCooldownViewers then
+                    Amelie_SyncAllCooldownViewers()
+                end
                 for _, fn in pairs(queueFuncs) do
                     fn()
                 end
@@ -476,21 +448,23 @@ if next(queueFuncs) and not ns._cdSharedEventFrame then
         end)
         ns._cdSharedEventFrame = cdEventSync
     end
-if EventRegistry and not Amelie_EditModeExitRegistered then
-Amelie_EditModeExitRegistered = true
-EventRegistry:RegisterCallback("EditMode.Exit", function()
-if DamageMeter and DamageMeter:IsShown() then
-DamageMeter:Hide()
-C_Timer.After(0.15, function()
-if DamageMeter and not InCombatLockdown() then
-DamageMeter:Show()
-end
-end)
-end
-end, "Amelie_DamageMeterExit")
-end
+
+    if EventRegistry and not Amelie_EditModeExitRegistered then
+        Amelie_EditModeExitRegistered = true
+        EventRegistry:RegisterCallback("EditMode.Exit", function()
+            if DamageMeter and DamageMeter:IsShown() then
+                DamageMeter:Hide()
+                C_Timer.After(0.15, function()
+                    if DamageMeter and not InCombatLockdown() then
+                        DamageMeter:Show()
+                    end
+                end)
+            end
+        end, "Amelie_DamageMeterExit")
+    end
 end
 ns.SetupCooldownViewerMovers = SetupCooldownViewerMovers
+
 Amelie_SyncAllCooldownViewers = function()
     if not InCombatLockdown() and SetCVar then
         SetCVar("cooldownViewerEnabled", "1")
@@ -504,17 +478,16 @@ Amelie_SyncAllCooldownViewers = function()
                     viewer:Show()
                 end
                 holder._lastScale = nil
-holder._viewerAnchored = nil
-local items = (viewer.GetItemFrames and viewer:GetItemFrames()) or viewer.itemFrames
-if items then
-for i = 1, #items do
-items[i]._amelieScale = nil
-items[i]._amelieAnchor = nil
+                holder._viewerAnchored = nil
+                local items = (viewer.GetItemFrames and viewer:GetItemFrames()) or viewer.itemFrames
+                if items then
+                    for i = 1, #items do
+                        items[i]._amelieScale = nil
+                        items[i]._amelieAnchor = nil
 end
 end
 SyncCooldownViewerToActionBars(viewer, holder)
 end
 end
 end
-UpdateBuffTestPreview()
 end

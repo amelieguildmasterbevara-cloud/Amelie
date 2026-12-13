@@ -110,15 +110,23 @@ end
 
 local function SetBlizzardCompactFramesHidden(hide)
     if InCombatLockdown() then return end
-    if CompactRaidFrameManager then
-        CompactRaidFrameManager:SetAlpha(hide and 0 or 1)
-        CompactRaidFrameManager:EnableMouse(not hide)
+    for _, frame in ipairs({ CompactRaidFrameManager, CompactRaidFrameContainer, PartyFrame }) do
+        if frame then
+            frame:SetAlpha(hide and 0 or 1)
+            frame:EnableMouse(not hide)
+            if hide then
+                frame:Hide()
+            end
+        end
     end
-    if CompactRaidFrameContainer then
-        CompactRaidFrameContainer:SetAlpha(hide and 0 or 1)
-        CompactRaidFrameContainer:EnableMouse(not hide)
+    if PartyFrame and PartyFrame.PartyMemberFramePool then
+        for memberFrame in PartyFrame.PartyMemberFramePool:EnumerateActive() do
+            memberFrame:SetAlpha(hide and 0 or 1)
+            memberFrame:EnableMouse(not hide)
+        end
     end
 end
+
 
 local function AttachEnergyDeflectorAbsorb(hb)
     local sb = CreateFrame("StatusBar", nil, hb)
@@ -305,11 +313,12 @@ end
 return
 end
 if not unit or not UnitExists(unit) then return end
+if not C_UnitAuras or not C_UnitAuras.GetDebuffDataByIndex then return end
 local shownCount = 0
 for i = 1, 40 do
 if shownCount >= 3 then break end
-local auraData = C_UnitAuras and C_UnitAuras.GetDebuffDataByIndex and C_UnitAuras.GetDebuffDataByIndex(unit, i)
-if not auraData then break end
+local ok, auraData = pcall(C_UnitAuras.GetDebuffDataByIndex, unit, i)
+if not ok or not auraData then break end
 local icon = auraData.icon
 local dispelName = auraData.dispelName
 local isSecretType = issecretvalue and issecretvalue(dispelName)
@@ -334,6 +343,7 @@ dFrame:Show()
 end
 end
 end
+
 end
 local function UpdateCellAbsorb(cell, unit, isTest)
 local sb = cell.AbsorbBar
@@ -644,6 +654,8 @@ SetupCustomRaidFrames()
 RefreshAllCustomRaidCells()
 elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_REGEN_ENABLED" then
 RefreshCustomRaidFramesVisibility()
+C_Timer.After(0.15, RefreshCustomRaidFramesVisibility)
+
 elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
 RefreshAllCustomRaidCells()
 elseif unit and (unit == "player" or unit:match("^party%d+$") or unit:match("^raid%d+$")) then

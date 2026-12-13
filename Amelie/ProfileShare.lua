@@ -4,13 +4,23 @@ local addonName, ns = ...
 local HEADER = "!AMELIE1!"
 local shareFrame = nil
 
--- Local runtime/history keys that should stay personal to each user
+-- Local runtime/history & War Crate keys that should stay personal to each user
 local IGNORED_ROOT_KEYS = {
     chatHistory = true,
     potatoBackup = true,
     specHistory = true,
     specLoadoutIndex = true,
 }
+
+local function IsIgnoredRootKey(k)
+    if IGNORED_ROOT_KEYS[k] then return true end
+    if type(k) == "string" and k:sub(1, 8) == "warCrate" then
+        return true
+    end
+    return false
+end
+
+
 
 local function EscapeStr(s)
     return tostring(s):gsub("\\", "\\\\"):gsub("\n", "\\n"):gsub("=", "\\e"):gsub(";", "\\s")
@@ -50,7 +60,7 @@ end
 local function FlattenTable(tbl, prefix, outLines, depth)
     if depth > 3 then return end
     for k, v in pairs(tbl) do
-        if not (depth == 1 and IGNORED_ROOT_KEYS[k]) then
+        if not (depth == 1 and IsIgnoredRootKey(k)) then
             if type(k) == "string" or type(k) == "number" then
                 local keyPart = type(k) == "number" and ("#" .. tostring(k)) or EscapeStr(k)
                 local fullKey = prefix ~= "" and (prefix .. "." .. keyPart) or keyPart
@@ -131,10 +141,12 @@ local function ImportAmelieProfile(str)
         return false, "Could not parse any valid settings."
     end
 
-    -- Preserve the importing user's own local history & graphics backups
-    for k in pairs(IGNORED_ROOT_KEYS) do
-        if AmelieDB and AmelieDB[k] ~= nil then
-            newDB[k] = AmelieDB[k]
+    -- Preserve the importing user's own local history, graphics backups & War Crate data
+    if AmelieDB then
+        for k, v in pairs(AmelieDB) do
+            if IsIgnoredRootKey(k) then
+                newDB[k] = v
+            end
         end
     end
 

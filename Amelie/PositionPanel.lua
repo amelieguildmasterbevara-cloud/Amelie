@@ -23,10 +23,11 @@ local DEFAULT_CD_SCALE = ns.DEFAULT_CD_SCALE
 local DEFAULT_CD_PADDING = ns.DEFAULT_CD_PADDING
 local DEFAULT_CD_ROWS = ns.DEFAULT_CD_ROWS
 local GetCDViewerScalePercent = ns.GetCDViewerScalePercent
+local GetCDViewerIconZoomPercent = ns.GetCDViewerIconZoomPercent
 local GetCDViewerPadding = ns.GetCDViewerPadding
 local GetCDViewerRows = ns.GetCDViewerRows
-local UpdateBuffTestPreview = ns.UpdateBuffTestPreview
 local CreateBluePanelButton = ns.CreateBluePanelButton
+
 local EnsureExtraBlueOutliner = ns.EnsureExtraBlueOutliner
 -- Shared mutable state accessed as ns.<name> in this file: Amelie_ApplyBar4PageDriver, Amelie_UpdateBar4BinderDriver, ToggleAmelieUI, buffTestCount, posPanel, selectedBarID
 
@@ -377,15 +378,20 @@ local function CreatePositionPanel()
     local padPlus = CreateBluePanelButton(f, 22, 22, "+", false)
     padPlus:SetPoint("LEFT", padEdit, "RIGHT", 6, 0)
 
-    local function AdjustIconPadding(dir)
+        local function AdjustIconPadding(dir)
         local step = IsControlKeyDown() and 0.1 or (IsShiftKeyDown() and 2 or 0.5)
         AmelieDB = AmelieDB or {}
         if IsBoxSizedTab() then
             local hStep = IsShiftKeyDown() and 4 or 1
             ApplyBoxHeight(GetCurrentBoxHeight() + (dir * hStep))
         elseif IsCDViewerTabSelected() then
-            local nextVal = RoundDecimal(GetCDViewerPadding() + (dir * step), 2)
-            AmelieDB.cdViewerPadding = math.max(-6, math.min(24, nextVal))
+            local nextVal = RoundDecimal(GetCDViewerPadding(ns.selectedBarID) + (dir * step), 2)
+            local clamped = math.max(-6, math.min(24, nextVal))
+            if ns.selectedBarID == "buffs" then
+                AmelieDB.buffViewerPadding = clamped
+            else
+                AmelieDB.cdViewerPadding = clamped
+            end
             if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
         else
             local nextVal = RoundDecimal(GetIconPadding() + (dir * step), 2)
@@ -407,7 +413,11 @@ local function CreatePositionPanel()
                 ApplyBoxHeight(val)
             elseif IsCDViewerTabSelected() then
                 local clamped = math.max(-6, math.min(24, RoundDecimal(val, 2)))
-                AmelieDB.cdViewerPadding = clamped
+                if ns.selectedBarID == "buffs" then
+                    AmelieDB.buffViewerPadding = clamped
+                else
+                    AmelieDB.cdViewerPadding = clamped
+                end
                 if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
             else
                 local clamped = math.max(-6, math.min(24, RoundDecimal(val, 2)))
@@ -418,6 +428,7 @@ local function CreatePositionPanel()
         f.Refresh()
         PlaySound(850)
     end)
+
 
 
 padEdit:SetScript("OnEscapePressed", function(self)
@@ -600,35 +611,6 @@ f.HideCompleteCheck = hideCompleteCheck
     f.BuffDefaultCheck = buffDefaultCheck
     f.BuffDefaultLabel = buffDefaultLabel
 
-        local buffTest4Btn = CreateBluePanelButton(f, 54, 22, "Test 4", false)
-    buffTest4Btn:SetPoint("TOPLEFT", f, "TOPLEFT", 252, -218)
-    buffTest4Btn:SetScript("OnClick", function()
-        ns.buffTestCount = 4
-        UpdateBuffTestPreview()
-        f.Refresh()
-        PlaySound(850)
-    end)
-    f.BuffTest4Btn = buffTest4Btn
-
-    local buffTest5Btn = CreateBluePanelButton(f, 54, 22, "Test 5", false)
-    buffTest5Btn:SetPoint("LEFT", buffTest4Btn, "RIGHT", 6, 0)
-    buffTest5Btn:SetScript("OnClick", function()
-        ns.buffTestCount = 5
-        UpdateBuffTestPreview()
-        f.Refresh()
-        PlaySound(850)
-    end)
-    f.BuffTest5Btn = buffTest5Btn
-
-    local buffExitTestBtn = CreateBluePanelButton(f, 92, 22, "Exit Test", false)
-    buffExitTestBtn:SetPoint("LEFT", buffTest5Btn, "RIGHT", 6, 0)
-    buffExitTestBtn:SetScript("OnClick", function()
-        ns.buffTestCount = 0
-        UpdateBuffTestPreview()
-        f.Refresh()
-        PlaySound(850)
-    end)
-    f.BuffExitTestBtn = buffExitTestBtn
 
 
     local centerBtn = CreateBluePanelButton(f, 96, 22, "Center X (0)", false)
@@ -642,8 +624,62 @@ f.Refresh()
 PlaySound(850)
 end
 end)
+        local zoomLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    zoomLbl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -138, -162)
+    zoomLbl:SetText("|cffb8ecffSize 2 %:|r")
+
+    local zoomMinus = CreateBluePanelButton(f, 22, 22, "-", false)
+    zoomMinus:SetPoint("LEFT", zoomLbl, "RIGHT", 6, 0)
+
+    local zoomEdit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    zoomEdit:SetSize(52, 22)
+    zoomEdit:SetPoint("LEFT", zoomMinus, "RIGHT", 6, 0)
+    zoomEdit:SetAutoFocus(false)
+    zoomEdit:SetJustifyH("CENTER")
+
+    local zoomPlus = CreateBluePanelButton(f, 22, 22, "+", false)
+    zoomPlus:SetPoint("LEFT", zoomEdit, "RIGHT", 6, 0)
+
+    local function SetCDIconZoom(val)
+        AmelieDB = AmelieDB or {}
+        local clamped = math.max(50, math.min(180, RoundDecimal(val, 2)))
+        if ns.selectedBarID == "buffs" then
+            AmelieDB.buffViewerIconZoom = clamped
+        elseif ns.selectedBarID == "utility" then
+            AmelieDB.utilViewerIconZoom = clamped
+        else
+            AmelieDB.essViewerIconZoom = clamped
+        end
+        if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+        f.Refresh()
+        PlaySound(850)
+    end
+
+    zoomMinus:SetScript("OnClick", function()
+        local step = IsControlKeyDown() and 0.5 or (IsShiftKeyDown() and 5 or 1)
+        SetCDIconZoom(GetCDViewerIconZoomPercent(ns.selectedBarID) - step)
+    end)
+    zoomPlus:SetScript("OnClick", function()
+        local step = IsControlKeyDown() and 0.5 or (IsShiftKeyDown() and 5 or 1)
+        SetCDIconZoom(GetCDViewerIconZoomPercent(ns.selectedBarID) + step)
+    end)
+    zoomEdit:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local val = tonumber(self:GetText():gsub("%%", ""))
+        if val then SetCDIconZoom(val) else f.Refresh() end
+    end)
+    zoomEdit:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        f.Refresh()
+    end)
+
+    f.ZoomLbl = zoomLbl
+    f.ZoomMinus = zoomMinus
+    f.ZoomEdit = zoomEdit
+    f.ZoomPlus = zoomPlus
+
     local cdRowLbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    cdRowLbl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -138, -174)
+    cdRowLbl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -138, -190)
     cdRowLbl:SetText("|cffb8ecffCD Rows:|r")
 
     local cdRowMinus = CreateBluePanelButton(f, 22, 22, "-", false)
@@ -748,8 +784,28 @@ castbarTestBtn:SetScript("OnClick", function()
 end)
 f.CastbarTestBtn = castbarTestBtn
 
-local resetSizeBtn = CreateBluePanelButton(f, 116, 22, "Reset 91% / -3.5", false)
-resetSizeBtn:SetPoint("LEFT", centerBtn, "RIGHT", 8, 0)
+local resetPosBtn = CreateBluePanelButton(f, 82, 22, "Reset Pos", false)
+resetPosBtn:SetPoint("LEFT", centerBtn, "RIGHT", 6, 0)
+resetPosBtn:SetScript("OnClick", function()
+    local bar = Amelie[ns.selectedBarID]
+    if bar and bar.config and bar.config.defaultPoint then
+        if AmelieDB and AmelieDB.barPositions then
+            AmelieDB.barPositions[ns.selectedBarID] = nil
+        end
+        if ns.ApplySavedHolderPosition then
+            ns.ApplySavedHolderPosition(bar, bar.config)
+        end
+        if Amelie_SyncAllCooldownViewers and IsCDViewerTabSelected() then
+            Amelie_SyncAllCooldownViewers()
+        end
+        f.Refresh()
+        PlaySound(850)
+    end
+end)
+f.ResetPosBtn = resetPosBtn
+
+local resetSizeBtn = CreateBluePanelButton(f, 108, 22, "Reset 95% / -2", false)
+resetSizeBtn:SetPoint("LEFT", resetPosBtn, "RIGHT", 6, 0)
 resetSizeBtn:SetScript("OnClick", function()
     AmelieDB = AmelieDB or {}
     if ns.selectedBarID == "castbar" then
@@ -783,17 +839,24 @@ resetSizeBtn:SetScript("OnClick", function()
         AmelieDB.dmHeight = ns.DEFAULT_DM_HEIGHT or 136
         if ns.ApplyDamageMeterSize then ns.ApplyDamageMeterSize() end
 
-    elseif IsCDViewerTabSelected() then
+            elseif IsCDViewerTabSelected() then
         if ns.selectedBarID == "utility" then
             AmelieDB.utilViewerScale = DEFAULT_CD_SCALE
+            AmelieDB.utilViewerIconZoom = 100
+            AmelieDB.cdViewerPadding = DEFAULT_CD_PADDING
         elseif ns.selectedBarID == "buffs" then
-            AmelieDB.buffViewerScale = DEFAULT_CD_SCALE
+            AmelieDB.buffViewerScale = ns.DEFAULT_BUFF_SCALE or 93
+            AmelieDB.buffViewerIconZoom = 100
+            AmelieDB.buffViewerPadding = ns.DEFAULT_BUFF_PADDING or -4.5
         else
             AmelieDB.essViewerScale = DEFAULT_CD_SCALE
+            AmelieDB.essViewerIconZoom = 100
+            AmelieDB.cdViewerPadding = DEFAULT_CD_PADDING
         end
-        AmelieDB.cdViewerPadding = DEFAULT_CD_PADDING
+
         AmelieDB.cdViewerRows = DEFAULT_CD_ROWS
         if Amelie_SyncAllCooldownViewers then Amelie_SyncAllCooldownViewers() end
+
     else
         AmelieDB.iconScalePercent = DEFAULT_ICON_SCALE
         AmelieDB.iconPadding = DEFAULT_ICON_PADDING
@@ -907,7 +970,7 @@ if IsBoxSizedTab() then
 else
     f.SizeLbl:SetText("|cffb8ecffIcon Size %:|r")
     f.PadLbl:SetText("|cffb8ecffIcon Padding:|r")
-    f.ResetSizeBtn.Label:SetText("Reset 91% / -3.5")
+    f.ResetSizeBtn.Label:SetText("Reset 95% / -2")
     f.CastbarTestBtn:Hide()
     f.RaidDispelCheck:Hide()
     f.RaidDispelLabel:Hide()
@@ -929,12 +992,13 @@ if not f.PadEdit:HasFocus() then
     if IsBoxSizedTab() then
         val = GetCurrentBoxHeight()
     elseif IsCDViewerTabSelected() then
-        val = GetCDViewerPadding()
+        val = GetCDViewerPadding(ns.selectedBarID)
     else
         val = GetIconPadding()
     end
     f.PadEdit:SetText(FormatCleanNumber(val))
 end
+
 
 
 
@@ -995,27 +1059,16 @@ end
             f.Bar5FlipLabel:Hide()
         end
 
-        if ns.selectedBarID == "buffs" then
+                        if ns.selectedBarID == "buffs" then
             f.BuffCenterCheck:Show()
             f.BuffCenterLabel:Show()
-            f.BuffCenterCheck:SetChecked(AmelieDB == nil or AmelieDB.centerBuffGrowth ~= false)
+            f.BuffCenterCheck:SetChecked(AmelieDB and AmelieDB.centerBuffGrowth == true)
             f.BuffInvertCheck:Show()
             f.BuffInvertLabel:Show()
             f.BuffInvertCheck:SetChecked(AmelieDB and AmelieDB.invertBuffGrowth or false)
             f.BuffDefaultCheck:Show()
             f.BuffDefaultLabel:Show()
             f.BuffDefaultCheck:SetChecked(AmelieDB and AmelieDB.buffDefaultPos or false)
-
-            f.BuffTest4Btn:Show()
-            f.BuffTest5Btn:Show()
-            f.BuffTest4Btn.Label:SetText(ns.buffTestCount == 4 and "|cff00ff66Test 4|r" or "|cffffffffTest 4|r")
-            f.BuffTest5Btn.Label:SetText(ns.buffTestCount == 5 and "|cff00ff66Test 5|r" or "|cffffffffTest 5|r")
-
-            if ns.buffTestCount > 0 then
-                f.BuffExitTestBtn:Show()
-            else
-                f.BuffExitTestBtn:Hide()
-            end
         else
             f.BuffCenterCheck:Hide()
             f.BuffCenterLabel:Hide()
@@ -1023,12 +1076,19 @@ end
             f.BuffInvertLabel:Hide()
             f.BuffDefaultCheck:Hide()
             f.BuffDefaultLabel:Hide()
-            f.BuffTest4Btn:Hide()
-            f.BuffTest5Btn:Hide()
-            f.BuffExitTestBtn:Hide()
         end
 
-        if IsCDViewerTabSelected() then
+
+
+                if IsCDViewerTabSelected() then
+            f.SizeLbl:SetText("|cffb8ecffSize 1 (Grid) %:|r")
+            f.ZoomLbl:Show()
+            f.ZoomMinus:Show()
+            f.ZoomEdit:Show()
+            f.ZoomPlus:Show()
+            if not f.ZoomEdit:HasFocus() then
+                f.ZoomEdit:SetText(FormatCleanNumber(GetCDViewerIconZoomPercent(ns.selectedBarID)))
+            end
             f.CDRowLbl:Show()
             f.CDRowMinus:Show()
             f.CDRowEdit:Show()
@@ -1037,11 +1097,16 @@ end
                 f.CDRowEdit:SetText(tostring(GetCDViewerRows()))
             end
         else
+            f.ZoomLbl:Hide()
+            f.ZoomMinus:Hide()
+            f.ZoomEdit:Hide()
+            f.ZoomPlus:Hide()
             f.CDRowLbl:Hide()
             f.CDRowMinus:Hide()
             f.CDRowEdit:Hide()
             f.CDRowPlus:Hide()
         end
+
 
         f.BGCheck:SetChecked(not (AmelieDB and AmelieDB.hideButtonBG))
     end

@@ -120,13 +120,38 @@ local function GetDamageEntries()
         maxVal = session.maxAmount
     end
 
+        -- Build GUID -> Name/Class lookup from party/raid roster so secret names in combat resolve cleanly
+    local guidNames, guidClasses = {}, {}
+    local function CacheUnit(u)
+        if UnitExists(u) then
+            local g = UnitGUID(u)
+            if g and (not issecretvalue or not issecretvalue(g)) then
+                guidNames[g] = UnitName(u)
+                guidClasses[g] = select(2, UnitClass(u))
+            end
+        end
+    end
+    CacheUnit("player")
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do CacheUnit("raid" .. i) end
+    elseif IsInGroup() then
+        for i = 1, GetNumSubgroupMembers() do CacheUnit("party" .. i) end
+    end
+
+    local canSort = true
     for idx, src in ipairs(session.combatSources) do
         local isPlayer = src.isLocalPlayer == true
-        local name = (not issecretvalue or not issecretvalue(src.name)) and src.name or (isPlayer and UnitName("player") or ("Player " .. idx))
-        local classFile = (not issecretvalue or not issecretvalue(src.classFilename)) and src.classFilename or (isPlayer and select(2, UnitClass("player")) or nil)
+        local guid = (not issecretvalue or not issecretvalue(src.sourceGUID)) and src.sourceGUID or nil
+        local rawName = (not issecretvalue or not issecretvalue(src.name)) and src.name or nil
+        local name = rawName or (isPlayer and UnitName("player")) or (guid and guidNames[guid]) or ("Player " .. idx)
+        local rawClass = (not issecretvalue or not issecretvalue(src.classFilename)) and src.classFilename or nil
+        local classFile = rawClass or (isPlayer and select(2, UnitClass("player"))) or (guid and guidClasses[guid]) or nil
         local total = src.totalAmount
+        local isSecretTotal = issecretvalue and issecretvalue(total)
 
-        if total and (not issecretvalue or not issecretvalue(total)) and total > maxVal then
+        if isSecretTotal or type(total) ~= "number" then
+            canSort = false
+        elseif total > maxVal then
             maxVal = total
         end
 
@@ -135,11 +160,25 @@ local function GetDamageEntries()
             name = name,
             class = classFile,
             total = total,
+            sortVal = (not isSecretTotal and type(total) == "number") and total or 0,
             isPlayer = isPlayer,
         })
     end
 
+    if canSort and #entries > 1 then
+        table.sort(entries, function(a, b)
+            return a.sortVal > b.sortVal
+        end)
+        for idx, e in ipairs(entries) do
+            e.rank = idx
+        end
+        if entries[1].sortVal > maxVal then
+            maxVal = entries[1].sortVal
+        end
+    end
+
     return entries, maxVal
+
 end
 
 local function RenderRow(row, entry, maxVal, isPinnedBottom)
@@ -378,10 +417,12 @@ end
 local ticker = 0
 f:SetScript("OnUpdate", function(_, elapsed)
 ticker = ticker + elapsed
-if ticker < 0.35 then return end
+local interval = InCombatLockdown() and 0.15 or 0.50
+if ticker < interval then return end
 ticker = 0
 RefreshAmelieDamageMeter()
 end)
+
 RefreshAmelieDamageMeter()
 end
 local dmEvents = CreateFrame("Frame")
@@ -389,6 +430,8 @@ dmEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
 dmEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
 dmEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 dmEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
+pcall(function() dmEvents:RegisterEvent("DAMAGE_METER_COMBAT_SESSION_UPDATED") end)
+
 dmEvents:SetScript("OnEvent", function(_, event, isInitialLogin, isReloadingUi)
     if event == "PLAYER_ENTERING_WORLD" then
         SuppressBlizzardDefaultDamageMeter()

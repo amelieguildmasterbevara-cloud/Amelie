@@ -11,7 +11,6 @@ local IsFrameOrChildHovered = ns.IsFrameOrChildHovered
 local UpdateButtonHotkeyText = ns.UpdateButtonHotkeyText
 local RefreshAllHotkeyTexts = ns.RefreshAllHotkeyTexts
 local ApplyPetBarStateDriver = ns.ApplyPetBarStateDriver
-local UpdateBuffTestPreview = ns.UpdateBuffTestPreview
 local CreateBluePanelButton = ns.CreateBluePanelButton
 local CreatePositionPanel = ns.CreatePositionPanel
 -- Shared mutable state accessed as ns.<name> in this file: AttachKeybindOverlayToButton, ToggleAmelieUI, buffTestCount, hoveredBindButton, keybindMode, uiUnlocked
@@ -249,8 +248,6 @@ if ns.uiUnlocked then
         panel.Refresh()
         print("|cff00ccff[Amelie]|r UI |cff47e0f0[UNLOCKED]|r — Select any bar, Pet, Bags, or Menu to move or toggle options.")
     else
-        ns.buffTestCount = 0
-        UpdateBuffTestPreview()
         ns.castbarTestMode = false
         if ns.UpdateCastbarTestPreview then
             ns.UpdateCastbarTestPreview()

@@ -132,9 +132,11 @@ potatoWatcher:SetScript("OnEvent", function(_, event, cvarName, newValue)
         end
 
         if AmelieDB and AmelieDB.suppressErrorsAll then
-            if SetCVar then SetCVar("Sound_EnableErrorSpeech", "0") end
-        end
-        return
+         if SetCVar then SetCVar("Sound_EnableErrorSpeech", "0") end
+     end
+          
+
+     return
     end
     if event == "PLAYER_REGEN_DISABLED" then
         if AmelieDB and AmelieDB.suppressErrorsAll and UIErrorsFrame then
@@ -209,7 +211,7 @@ end)
 local function CreatePQOptionsPanel()
     if pqOptionsFrame then return pqOptionsFrame end
     local f = CreateFrame("Frame", "AmelieOptionsFrame", UIParent, "BackdropTemplate")
-    f:SetSize(435, 565)
+    f:SetSize(435, 592)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
     f:SetMovable(true)
@@ -389,6 +391,15 @@ AmelieDB.autoAcceptSocial = val
 end,
 },
 
+{
+label = "TBA",
+disabled = true,
+get = function() return false end,
+set = function() end,
+},
+
+
+
 }
 for idx, opt in ipairs(optionsList) do
     local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
@@ -418,7 +429,7 @@ end
 
 local wcCheck = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
 wcCheck:SetSize(22, 22)
-wcCheck:SetPoint("TOPLEFT", 16, -478)
+wcCheck:SetPoint("TOPLEFT", 16, -505)
 local wcCheckLabel = wcCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 wcCheckLabel:SetPoint("LEFT", wcCheck, "RIGHT", 0, 0)
 wcCheckLabel:SetText("Enable War Supply Crate Tracker (/wc)")

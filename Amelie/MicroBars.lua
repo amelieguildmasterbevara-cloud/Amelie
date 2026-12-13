@@ -130,6 +130,18 @@ end
 local function ApplyPetBarStateDriver(holder)
     if InCombatLockdown() or not holder then return end
     UnregisterStateDriver(holder, "visibility")
+    local hidePet = IsPetBarHidden() and not (ns.uiUnlocked or ns.keybindMode)
+    if PetActionBar then
+        PetActionBar:SetAlpha(hidePet and 0 or 1)
+        PetActionBar:EnableMouse(not hidePet)
+    end
+    for i = 1, 10 do
+        local pBtn = _G["PetActionButton" .. i]
+        if pBtn then
+            pBtn:SetAlpha(hidePet and 0 or 1)
+            pBtn:EnableMouse(not hidePet)
+        end
+    end
     if ns.uiUnlocked or ns.keybindMode then
         holder:Show()
     elseif IsPetBarHidden() then
@@ -168,54 +180,87 @@ local function SetupAmeliePetBar()
     ApplySavedHolderPosition(holder, cfg)
     AttachDragOverlay(holder, cfg)
 
+    -- Leave Blizzard's EditMode PetActionBar untouched (never ClearAllPoints/SetPoint on it)
     if PetActionBar then
-        PetActionBar:SetAlpha(1)
-        PetActionBar:Show()
-    end
-
-    if PetActionBar then
-        PetActionBar:ClearAllPoints()
-        PetActionBar:SetPoint("CENTER", holder, "CENTER", 0, 0)
-        PetActionBar:SetAlpha(1)
-        PetActionBar:Show()
+        PetActionBar:SetAlpha(0)
+        PetActionBar:EnableMouse(false)
     end
 
     for i = 1, numBtns do
-        local btn = _G["PetActionButton" .. i]
-        if btn then
-            btn:ClearAllPoints()
-            btn:SetPoint("LEFT", holder, "LEFT", (i - 1) * (PET_BUTTON_SIZE + padding), 0)
-            btn:SetSize(PET_BUTTON_SIZE, PET_BUTTON_SIZE)
-            btn.bindCommand = "BONUSACTIONBUTTON" .. i
-            btn.barID = "Pet"
-            btn.buttonIndex = i
-            UpdateButtonHotkeyText(btn)
-            ns.AttachKeybindOverlayToButton(btn)
-            holder.buttons[i] = btn
-            table.insert(allAmelieButtons, btn)
+        local blizzBtn = _G["PetActionButton" .. i]
+        if blizzBtn then
+            blizzBtn:SetAlpha(0)
+            blizzBtn:EnableMouse(false)
+        end
+
+        local btn = CreateFrame("CheckButton", "AmeliePetButton" .. i, holder, "SecureActionButtonTemplate")
+        btn:SetSize(PET_BUTTON_SIZE, PET_BUTTON_SIZE)
+        btn:SetPoint("LEFT", holder, "LEFT", (i - 1) * (PET_BUTTON_SIZE + padding), 0)
+        btn:RegisterForClicks("AnyUp", "AnyDown")
+        btn:SetAttribute("type", "click")
+        if blizzBtn then
+            btn:SetAttribute("clickbutton", blizzBtn)
+        end
+
+        local icon = btn:CreateTexture(nil, "ARTWORK")
+        icon:SetAllPoints(btn)
+        icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+        btn.icon = icon
+
+        local cd = CreateFrame("Cooldown", "AmeliePetButton" .. i .. "Cooldown", btn, "CooldownFrameTemplate")
+        cd:SetAllPoints(btn)
+        btn.cooldown = cd
+
+        local hk = btn:CreateFontString(nil, "OVERLAY")
+        hk:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -2, -2)
+        hk:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
+        btn.HotKey = hk
+
+        btn.bindCommand = "BONUSACTIONBUTTON" .. i
+        btn.barID = "Pet"
+        btn.buttonIndex = i
+        UpdateButtonHotkeyText(btn)
+        ns.AttachKeybindOverlayToButton(btn)
+        holder.buttons[i] = btn
+        table.insert(allAmelieButtons, btn)
+    end
+
+    local function SyncPetButtons()
+        for i = 1, numBtns do
+            local btn = holder.buttons[i]
+            if btn then
+                local name, texture, isToken, isActive = GetPetActionInfo(i)
+                if texture then
+                    btn.icon:SetTexture(isToken and _G[texture] or texture)
+                    btn.icon:Show()
+                else
+                    btn.icon:Hide()
+                end
+                btn:SetChecked(isActive and true or false)
+                local start, duration, enable = GetPetActionCooldown(i)
+                if start and duration and enable == 1 and duration > 0 then
+                    btn.cooldown:SetCooldown(start, duration)
+                else
+                    btn.cooldown:Clear()
+                end
+            end
         end
     end
 
-    if PetActionBar and PetActionBar.Update then
-        hooksecurefunc(PetActionBar, "Update", function()
-            if InCombatLockdown() then return end
-            PetActionBar:ClearAllPoints()
-            PetActionBar:SetPoint("CENTER", holder, "CENTER", 0, 0)
-            for i = 1, numBtns do
-                local btn = holder.buttons[i]
-                if btn then
-                    btn:ClearAllPoints()
-                    btn:SetPoint("LEFT", holder, "LEFT", (i - 1) * (PET_BUTTON_SIZE + padding), 0)
-                end
-            end
-        end)
-    end
+    local petSync = CreateFrame("Frame")
+    petSync:RegisterEvent("PET_BAR_UPDATE")
+    petSync:RegisterEvent("PET_BAR_UPDATE_COOLDOWN")
+    petSync:RegisterEvent("UNIT_PET")
+    petSync:RegisterEvent("PLAYER_ENTERING_WORLD")
+    petSync:SetScript("OnEvent", SyncPetButtons)
+    SyncPetButtons()
 
     AttachHoverFadeHandlers(holder)
     ApplyPetBarStateDriver(holder)
     Amelie["pet"] = holder
     return holder
 end
+
 ns.SetupAmeliePetBar = SetupAmeliePetBar
 
 local function SetupBlizzardBagAndMenuMovers()
