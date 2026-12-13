@@ -1,6 +1,6 @@
 # Amelie — Official 1.0 Release
 
-![Amelie UI Preview](Amelie.png)
+![Amelie UI Preview](Amelie.jpg)
 
 **Midnight 12.1.7+ Compatible**
 
