@@ -50,6 +50,7 @@ Customizable action bars, matched faded-glass Player & Target castbars, and cool
 ## Quality-of-Life & Dungeon/PvP Automation
 
 * **Midnight War Crate Rotation Tracker (`/wc` / `/warcrate`):** Auto-sorting faded-glass tracker for **The Coiled Isle, Slayer's Rise, Voidstorm, Eversong Woods, Zul'Aman, and Harandar** with shard-offset rotation prediction, flight-vector landing pins, group timer sync, Shift + Left-Click / drag-and-drop shard swapping, and one-click raid rally map pins.
+* **Target, Player & Nameplates Unit Health Numbers & Spell ID on tooltip (**`/ui`**):** Toggeable
 * **Mute Error Speech & Hide Combat Error Text (`/op`):** Optional toggle to silence error voice lines (*"That ability is not ready yet"*) and suppress red top-center error text spam during combat while keeping out-of-combat alerts intact.
 * **Auto-Accept Friend/Guild Invites & Trades (`/op`):** Automatically accepts party invites from Battle.net friends, character friends, and guild members, plus safe auto-accept for trades initiated by party/raid members, friends, or guildmates.
 * **Disable Greyscale Ghost Screen Effect (`/op`):** Optional toggle to remove the washed-out greyscale death screen filter while running back as a ghost.
