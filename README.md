@@ -1,5 +1,7 @@
 # Amelie — Official 1.0 Release
 
+![Amelie UI Preview](Amelie.png)
+
 **Midnight 12.1.7+ Compatible**
 
 A high-FPS foundational UI overhaul featuring custom faded-glass unit frames, party & raid frames, a lightweight damage-only meter, clean rimless minimap, matching player & target castbars, enhanced action bars, nameplates, and War Crate tracking without heavy replacement bloat.
