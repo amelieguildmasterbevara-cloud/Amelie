@@ -15,7 +15,6 @@ local dmHolder = nil
 local dmFrame = nil
 local dmRows = {}
 local sessionMode = "Current" -- "Current" or "Overall"
-local hasResetThisSession = false
 
 local SAMPLE_OVERALL_DATA = {
     { rank = 1, name = "Vaelen",  class = "DEMONHUNTER", total = 482500000, isPlayer = false },
@@ -390,18 +389,19 @@ dmEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
 dmEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
 dmEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 dmEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
-dmEvents:SetScript("OnEvent", function(_, event)
-if event == "PLAYER_ENTERING_WORLD" then
-SuppressBlizzardDefaultDamageMeter()
-if not hasResetThisSession then
-hasResetThisSession = true
-if C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then
-pcall(C_DamageMeter.ResetAllCombatSessions)
-end
-end
-SetupDamageMeter()
-RefreshAmelieDamageMeter()
-else
-RefreshAmelieDamageMeter()
-end
+dmEvents:SetScript("OnEvent", function(_, event, isInitialLogin, isReloadingUi)
+    if event == "PLAYER_ENTERING_WORLD" then
+        SuppressBlizzardDefaultDamageMeter()
+        local inInstance, instanceType = IsInInstance()
+        local enteringInstancedContent = inInstance and (instanceType == "party" or instanceType == "raid" or instanceType == "arena" or instanceType == "pvp" or instanceType == "scenario")
+        if isInitialLogin or isReloadingUi or enteringInstancedContent then
+            if C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then
+                pcall(C_DamageMeter.ResetAllCombatSessions)
+            end
+        end
+        SetupDamageMeter()
+        RefreshAmelieDamageMeter()
+    else
+        RefreshAmelieDamageMeter()
+    end
 end)

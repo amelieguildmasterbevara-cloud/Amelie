@@ -13,6 +13,7 @@ local SetupBlizzardBagAndMenuMovers = ns.SetupBlizzardBagAndMenuMovers
 local SetupExtraBossAndLFGMovers = ns.SetupExtraBossAndLFGMovers
 local SetupCooldownViewerMovers = ns.SetupCooldownViewerMovers
 local CreateAmelieBar = ns.CreateAmelieBar
+local ApplySavedHolderPosition = ns.ApplySavedHolderPosition
 local SetKeybindMode = ns.SetKeybindMode
 -- Shared mutable state accessed as ns.<name> in this file: Amelie_ApplyBar4PageDriver, Amelie_UpdateBar4BinderDriver, ToggleAmelieUI, keybindMode
 
@@ -80,6 +81,7 @@ end
 local initFrame = CreateFrame("Frame")
 initFrame:RegisterEvent("PLAYER_LOGIN")
 initFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+initFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 initFrame:RegisterEvent("UPDATE_BINDINGS")
 initFrame:RegisterEvent("ADDON_LOADED")
 initFrame:SetScript("OnEvent", function(self, event, arg1)
@@ -87,12 +89,34 @@ initFrame:SetScript("OnEvent", function(self, event, arg1)
         DisableBlizzardActionButtons()
         return
     end
-    if event == "ADDON_LOADED" and arg1 == "Blizzard_CooldownViewer" then
+        if event == "ADDON_LOADED" and arg1 == "Blizzard_CooldownViewer" then
         SetupCooldownViewerMovers()
         return
     end
-if event == "PLAYER_ENTERING_WORLD" and not AmelieInitialized then
+    if event == "PLAYER_SPECIALIZATION_CHANGED" then
+        if AmelieInitialized and not InCombatLockdown() then
+            for _, cfg in ipairs(BAR_CONFIGS) do
+                if Amelie[cfg.id] then
+                    ApplySavedHolderPosition(Amelie[cfg.id], cfg)
+                end
+            end
+        end
+        return
+    end
+if event == "PLAYER_ENTERING_WORLD" then
+
+if AmelieInitialized then
+if not InCombatLockdown() then
+for _, cfg in ipairs(BAR_CONFIGS) do
+if Amelie[cfg.id] then
+ApplySavedHolderPosition(Amelie[cfg.id], cfg)
+end
+end
+end
+return
+end
 AmelieInitialized = true
+
 LoadBindings(1)
 HideBlizzardActionBarsAndArt()
 for _, cfg in ipairs(BAR_CONFIGS) do

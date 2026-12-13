@@ -256,3 +256,17 @@ groupAutoFrame:SetScript("OnEvent", function(_, event)
         end
     end
 end)
+-- Slash command /gg: Cleanly leave Arena, Battleground, Solo Shuffle, or Blitz
+SLASH_AMELIEGG1 = "/gg"
+SlashCmdList["AMELIEGG"] = function()
+    local inInstance, instanceType = IsInInstance()
+    if inInstance and (instanceType == "arena" or instanceType == "pvp") then
+        if C_PvP and C_PvP.LeaveBattlefield then
+            C_PvP.LeaveBattlefield()
+        elseif LeaveBattlefield then
+            LeaveBattlefield()
+        end
+    else
+        print("|cff47e0f0Amelie:|r /gg can only be used inside an Arena or Battleground.")
+    end
+end

@@ -81,9 +81,9 @@ end
     holder:SetFrameStrata("LOW")
     holder:SetFrameLevel(10)
     holder:SetClampedToScreen(false)
-    holder:SetMovable(true)
-    holder:SetUserPlaced(true)
+        holder:SetMovable(true)
     holder:SetDontSavePosition(true)
+
     holder:EnableMouse(false)
 
     ApplySavedHolderPosition(holder, cfg)
