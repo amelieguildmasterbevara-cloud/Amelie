@@ -136,6 +136,55 @@ bagCoinWatcher:SetScript("OnEvent", function()
     EnsureBagHooks()
     Amelie_RefreshBagSellCoins()
 end)
+
+-- Auto-Sell Grey Junk & Session-Marked Items on Vendor Open (Hold Shift to skip)
+local merchantAutoSell = CreateFrame("Frame")
+merchantAutoSell:RegisterEvent("MERCHANT_SHOW")
+merchantAutoSell:SetScript("OnEvent", function()
+    if IsShiftKeyDown() then return end
+    C_Timer.After(0.15, function()
+        if not MerchantFrame or not MerchantFrame:IsShown() then return end
+        if C_MerchantFrame and C_MerchantFrame.SellAllJunkItems then
+            pcall(C_MerchantFrame.SellAllJunkItems)
+        end
+        if C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerItemID and C_Container.UseContainerItem then
+            for bag = 0, (NUM_BAG_SLOTS or 4) do
+                local numSlots = C_Container.GetContainerNumSlots(bag) or 0
+                for slot = 1, numSlots do
+                    local itemID = C_Container.GetContainerItemID(bag, slot)
+                    if itemID and IsItemMarkedForSessionSell and IsItemMarkedForSessionSell(bag, slot, itemID) then
+                        pcall(C_Container.UseContainerItem, bag, slot)
+                    end
+                end
+            end
+        end
+        if Amelie_RefreshBagSellCoins then
+            C_Timer.After(0.25, Amelie_RefreshBagSellCoins)
+        end
+    end)
+end)
+
+-- Fast Auto-Loot (LOOT_READY)
+local fastAutoLoot = CreateFrame("Frame")
+fastAutoLoot:RegisterEvent("PLAYER_LOGIN")
+fastAutoLoot:RegisterEvent("LOOT_READY")
+fastAutoLoot:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_LOGIN" then
+        if SetCVar and GetCVar("autoLootDefault") ~= "1" then
+            SetCVar("autoLootDefault", "1")
+        end
+        return
+    end
+    if GetCVarBool and not GetCVarBool("autoLootDefault") then return end
+    if IsModifiedClick and IsModifiedClick("AUTOLOOTTOGGLE") then return end
+    local numItems = GetNumLootItems and GetNumLootItems() or 0
+    for slot = numItems, 1, -1 do
+        if LootSlot then
+            pcall(LootSlot, slot)
+        end
+    end
+end)
+
 -- 15. Hide Talking Heads, Quick Join Toast & Raid Frame Manager Tab
 local function SuppressClutterFrame(frame, unregisterEvents)
 if not frame or frame.AmelieClutterHidden then return end

@@ -114,50 +114,29 @@ local function GetDamageEntries()
     end
 
     local entries = {}
-    local maxVal = 0
-    local isSecretMax = issecretvalue and issecretvalue(session.maxAmount)
-    if session.maxAmount and not isSecretMax then
-        maxVal = session.maxAmount
-    end
-
-        -- Build GUID -> Name/Class lookup from party/raid roster so secret names in combat resolve cleanly
-    local guidNames, guidClasses = {}, {}
-    local function CacheUnit(u)
-        if UnitExists(u) then
-            local g = UnitGUID(u)
-            if g and (not issecretvalue or not issecretvalue(g)) then
-                guidNames[g] = UnitName(u)
-                guidClasses[g] = select(2, UnitClass(u))
-            end
-        end
-    end
-    CacheUnit("player")
-    if IsInRaid() then
-        for i = 1, GetNumGroupMembers() do CacheUnit("raid" .. i) end
-    elseif IsInGroup() then
-        for i = 1, GetNumSubgroupMembers() do CacheUnit("party" .. i) end
+    local maxVal = session.maxAmount
+    local isSecretMax = issecretvalue and issecretvalue(maxVal)
+    if not maxVal or (not isSecretMax and maxVal <= 0) then
+        maxVal = 0
     end
 
     local canSort = true
     for idx, src in ipairs(session.combatSources) do
         local isPlayer = src.isLocalPlayer == true
-        local guid = (not issecretvalue or not issecretvalue(src.sourceGUID)) and src.sourceGUID or nil
-        local rawName = (not issecretvalue or not issecretvalue(src.name)) and src.name or nil
-        local name = rawName or (isPlayer and UnitName("player")) or (guid and guidNames[guid]) or ("Player " .. idx)
         local rawClass = (not issecretvalue or not issecretvalue(src.classFilename)) and src.classFilename or nil
-        local classFile = rawClass or (isPlayer and select(2, UnitClass("player"))) or (guid and guidClasses[guid]) or nil
+        local classFile = rawClass or (isPlayer and select(2, UnitClass("player"))) or nil
         local total = src.totalAmount
         local isSecretTotal = issecretvalue and issecretvalue(total)
 
         if isSecretTotal or type(total) ~= "number" then
             canSort = false
-        elseif total > maxVal then
+        elseif not isSecretMax and total > maxVal then
             maxVal = total
         end
 
         table.insert(entries, {
             rank = idx,
-            name = name,
+            name = src.name or (isPlayer and UnitName("player")) or ("Player " .. idx),
             class = classFile,
             total = total,
             sortVal = (not isSecretTotal and type(total) == "number") and total or 0,
@@ -172,13 +151,12 @@ local function GetDamageEntries()
         for idx, e in ipairs(entries) do
             e.rank = idx
         end
-        if entries[1].sortVal > maxVal then
+        if not isSecretMax and entries[1].sortVal > maxVal then
             maxVal = entries[1].sortVal
         end
     end
 
     return entries, maxVal
-
 end
 
 local function RenderRow(row, entry, maxVal, isPinnedBottom)
@@ -196,8 +174,8 @@ local function RenderRow(row, entry, maxVal, isPinnedBottom)
         row:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
     end
 
-    pcall(function()
-        if maxVal and maxVal > 0 and entry.total then
+    local appliedBar = pcall(function()
+        if maxVal ~= nil and entry.total ~= nil then
             row:SetMinMaxValues(0, maxVal)
             row:SetValue(entry.total)
         else
@@ -205,12 +183,22 @@ local function RenderRow(row, entry, maxVal, isPinnedBottom)
             row:SetValue(1)
         end
     end)
+    if not appliedBar then
+        row:SetMinMaxValues(0, 1)
+        row:SetValue(1)
+    end
 
     row.NameText:SetTextColor(1, 1, 1, 1)
-    row.NameText:SetText(string.format("%d. %s", entry.rank, tostring(entry.name or "")))
+    local okName = pcall(function()
+        row.NameText:SetFormattedText("%d. %s", entry.rank, entry.name or "")
+    end)
+    if not okName then
+        row.NameText:SetText(string.format("%d. %s", entry.rank, tostring(entry.name or "")))
+    end
 
     row:Show()
 end
+
 
 local function RefreshAmelieDamageMeter()
     if not dmFrame or not dmFrame:IsShown() then return end

@@ -232,9 +232,16 @@ local function CreateGroupCell(globalName)
 
     cell.AbsorbBar = AttachEnergyDeflectorAbsorb(hp)
 
-    local overlay = CreateFrame("Frame", nil, visual)
+        local overlay = CreateFrame("Frame", nil, visual)
     overlay:SetAllPoints(hp)
     overlay:SetFrameLevel(hp:GetFrameLevel() + 8)
+
+    local roleIcon = overlay:CreateTexture(nil, "OVERLAY")
+    roleIcon:SetSize(13, 13)
+    roleIcon:SetPoint("TOPLEFT", overlay, "TOPLEFT", 4, -2)
+    roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
+    roleIcon:Hide()
+    cell.RoleIcon = roleIcon
 
     local nameText = overlay:CreateFontString(nil, "OVERLAY")
     nameText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 5, -3)
@@ -244,6 +251,7 @@ local function CreateGroupCell(globalName)
     nameText:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
     nameText:SetTextColor(1, 1, 1, 1)
     cell.NameText = nameText
+
 local hpText = overlay:CreateFontString(nil, "OVERLAY")
 hpText:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 5, 3)
 hpText:SetJustifyH("LEFT")
@@ -396,6 +404,20 @@ cell.Visual:SetAlpha(1)
 if not InCombatLockdown() then cell:EnableMouse(true) end
 cell.HealthBar:SetMinMaxValues(0, 100)
 cell.HealthBar:SetValue(sample.hp)
+local testRole = (idx == 1 and "TANK") or (idx == 2 and "HEALER") or "DAMAGER"
+if (testRole == "TANK" or testRole == "HEALER") and cell.RoleIcon and GetTexCoordsForRoleSmallCircle then
+    local l, r, t, b = GetTexCoordsForRoleSmallCircle(testRole)
+    cell.RoleIcon:SetTexCoord(l, r, t, b)
+    cell.RoleIcon:Show()
+    cell.NameText:ClearAllPoints()
+    cell.NameText:SetPoint("TOPLEFT", cell.RoleIcon, "TOPRIGHT", 2, -1)
+    cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
+elseif cell.RoleIcon then
+    cell.RoleIcon:Hide()
+    cell.NameText:ClearAllPoints()
+    cell.NameText:SetPoint("TOPLEFT", cell.Visual, "TOPLEFT", 5, -3)
+    cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
+end
 local cc = IsRaidClassColorEnabled() and sample.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[sample.class]
 if cc then
 cell.HealthBar:SetStatusBarColor(cc.r, cc.g, cc.b, 0.78)
@@ -432,7 +454,23 @@ end
 local uName = UnitName(unit)
 pcall(function() cell.NameText:SetText(uName or "") end)
 cell.NameText:SetTextColor(1, 1, 1, 1)
+local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
+if (role == "TANK" or role == "HEALER") and cell.RoleIcon and GetTexCoordsForRoleSmallCircle then
+    local l, r, t, b = GetTexCoordsForRoleSmallCircle(role)
+    cell.RoleIcon:SetTexCoord(l, r, t, b)
+    cell.RoleIcon:Show()
+    cell.NameText:ClearAllPoints()
+    cell.NameText:SetPoint("TOPLEFT", cell.RoleIcon, "TOPRIGHT", 2, -1)
+    cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
+elseif cell.RoleIcon then
+    cell.RoleIcon:Hide()
+    cell.NameText:ClearAllPoints()
+    cell.NameText:SetPoint("TOPLEFT", cell.Visual, "TOPLEFT", 5, -3)
+    cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
+end
+
 if not UnitIsConnected(unit) then
+
 cell.HealthBar:SetMinMaxValues(0, 1)
 cell.HealthBar:SetValue(0)
 cell.HealthBar:SetStatusBarColor(0.45, 0.45, 0.45, 0.65)
@@ -521,6 +559,10 @@ if cell then
 cell:ClearAllPoints()
 cell:SetSize(cw, ch)
 cell:SetPoint("TOPLEFT", partyHolder, "TOPLEFT", 0, -((i - 1) * (ch + CELL_GAP)))
+if cell.ClassIcon then
+local iconSz = math.max(10, math.floor(ch * 0.36))
+cell.ClassIcon:SetSize(iconSz, iconSz)
+end
 cell.NameText:SetFont(STANDARD_TEXT_FONT, nameFont, "OUTLINE")
 cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
 if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then
@@ -550,6 +592,10 @@ local row = (i - 1) % 5
 cell:ClearAllPoints()
 cell:SetSize(cw, ch)
 cell:SetPoint("TOPLEFT", raidHolder, "TOPLEFT", col * (cw + CELL_GAP), -(row * (ch + CELL_GAP)))
+if cell.ClassIcon then
+local iconSz = math.max(10, math.floor(ch * 0.36))
+cell.ClassIcon:SetSize(iconSz, iconSz)
+end
 cell.NameText:SetFont(STANDARD_TEXT_FONT, nameFont, "OUTLINE")
 cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
 if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then

@@ -175,13 +175,18 @@ ns.IsFrameOrChildHovered = IsFrameOrChildHovered
 local function HideBlizzardActionBarsAndArt()
     if MainActionBar then
         MainActionBar:SetAlpha(0)
-        MainActionBar:EnableMouse(false)
+        if not InCombatLockdown() then
+            MainActionBar:EnableMouse(false)
+        end
     end
     for i = 1, 12 do
         local blizzBtn = _G["ActionButton" .. i]
         if blizzBtn then
             blizzBtn:SetAlpha(0)
-            blizzBtn:EnableMouse(false)
+            if not InCombatLockdown() then
+                blizzBtn:EnableMouse(false)
+                blizzBtn:SetScript("OnEnter", nil)
+            end
         end
     end
 end

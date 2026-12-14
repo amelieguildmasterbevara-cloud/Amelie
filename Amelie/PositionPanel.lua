@@ -611,6 +611,25 @@ f.HideCompleteCheck = hideCompleteCheck
     f.BuffDefaultCheck = buffDefaultCheck
     f.BuffDefaultLabel = buffDefaultLabel
 
+    local buffPreviewBtn = CreateBluePanelButton(f, 130, 22, "Preview Buffs", false)
+    buffPreviewBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 265, -186)
+    buffPreviewBtn:SetScript("OnClick", function()
+        if InCombatLockdown() then
+            print("|cffff0000Cannot toggle buff preview while in combat!|r")
+            return
+        end
+        ns.buffPreviewMode = not ns.buffPreviewMode
+        if BuffIconCooldownViewer and BuffIconCooldownViewer.SetIsEditing then
+            pcall(BuffIconCooldownViewer.SetIsEditing, BuffIconCooldownViewer, ns.buffPreviewMode)
+        end
+        if Amelie_SyncAllCooldownViewers then
+            Amelie_SyncAllCooldownViewers()
+        end
+        f.Refresh()
+        PlaySound(850)
+    end)
+    f.BuffPreviewBtn = buffPreviewBtn
+
 
 
     local centerBtn = CreateBluePanelButton(f, 96, 22, "Center X (0)", false)
@@ -1059,7 +1078,7 @@ end
             f.Bar5FlipLabel:Hide()
         end
 
-                        if ns.selectedBarID == "buffs" then
+                                if ns.selectedBarID == "buffs" then
             f.BuffCenterCheck:Show()
             f.BuffCenterLabel:Show()
             f.BuffCenterCheck:SetChecked(AmelieDB and AmelieDB.centerBuffGrowth == true)
@@ -1069,6 +1088,8 @@ end
             f.BuffDefaultCheck:Show()
             f.BuffDefaultLabel:Show()
             f.BuffDefaultCheck:SetChecked(AmelieDB and AmelieDB.buffDefaultPos or false)
+            f.BuffPreviewBtn:Show()
+            f.BuffPreviewBtn.Label:SetText(ns.buffPreviewMode and "|cff00ff66Preview Buffs: ON|r" or "|cffffffffPreview Buffs|r")
         else
             f.BuffCenterCheck:Hide()
             f.BuffCenterLabel:Hide()
@@ -1076,7 +1097,9 @@ end
             f.BuffInvertLabel:Hide()
             f.BuffDefaultCheck:Hide()
             f.BuffDefaultLabel:Hide()
+            f.BuffPreviewBtn:Hide()
         end
+
 
 
 

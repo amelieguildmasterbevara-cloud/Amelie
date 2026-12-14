@@ -200,27 +200,21 @@ local function RunCooldownViewerSync(viewer, holder)
 
         holder:SetScale(scale)
     viewer:SetScale(scale)
-    if tabID == "buffs" then
+        if tabID == "buffs" then
         if centerBuffs then
             local fixedBuffW = (12 * itemSize) + (11 * cdPadding)
             holder:SetSize(fixedBuffW, itemSize)
-            if holder.config then
-                ApplySavedHolderPosition(holder, holder.config)
-            end
-            viewer:ClearAllPoints()
-            viewer:SetPoint("CENTER", holder, "CENTER", 0, 0)
         else
-            -- Left-anchored growth: keep constant 1-icon size open or closed so CENTER never shifts on lock
             holder:SetSize(itemSize, itemSize)
-            if holder.dragOverlay then
-                holder.dragOverlay:SetFrameStrata(ns.uiUnlocked and "DIALOG" or "LOW")
-            end
-            if holder.config then
-                ApplySavedHolderPosition(holder, holder.config)
-            end
-            viewer:ClearAllPoints()
-            viewer:SetPoint("LEFT", holder, "LEFT", 0, 0)
         end
+        if holder.dragOverlay then
+            holder.dragOverlay:SetFrameStrata(ns.uiUnlocked and "DIALOG" or "LOW")
+        end
+        if holder.config then
+            ApplySavedHolderPosition(holder, holder.config)
+        end
+        viewer:ClearAllPoints()
+        viewer:SetPoint("CENTER", holder, "CENTER", 0, 0)
 
         if viewer.childXPadding ~= nil then
             viewer.childXPadding = cdPadding
@@ -229,41 +223,53 @@ local function RunCooldownViewerSync(viewer, holder)
             viewer:Layout()
         end
         viewer:ClearAllPoints()
-        if centerBuffs then
-            viewer:SetPoint("CENTER", holder, "CENTER", 0, 0)
-        else
-            viewer:SetPoint("LEFT", holder, "LEFT", 0, 0)
+        viewer:SetPoint("CENTER", holder, "CENTER", 0, 0)
+
+                if viewer.SetIsEditing then
+            pcall(viewer.SetIsEditing, viewer, ns.buffPreviewMode == true)
         end
-                        local bItems = (viewer.GetItemFrames and viewer:GetItemFrames()) or viewer.itemFrames
+        local bItems = (viewer.GetItemFrames and viewer:GetItemFrames()) or viewer.itemFrames
         if bItems then
             local visibleBuffs = {}
             for i = 1, #bItems do
                 local bItem = bItems[i]
                 if bItem then
+                    if ns.buffPreviewMode then
+                        bItem:Show()
+                        bItem:SetAlpha(1)
+                    end
                     if math.abs((bItem:GetScale() or 1) - iconZoom) > 0.001 then
                         bItem:SetScale(iconZoom)
                     end
                     local hasIcon = not bItem.Icon or (bItem.Icon:IsShown() and bItem.Icon:GetTexture() ~= nil)
-                    if bItem:IsShown() and (bItem:GetAlpha() or 1) > 0.05 and hasIcon then
+                    if (ns.buffPreviewMode or (bItem:IsShown() and (bItem:GetAlpha() or 1) > 0.05)) and hasIcon then
                         table.insert(visibleBuffs, bItem)
                     end
                 end
             end
-            if centerBuffs and #visibleBuffs > 0 then
+
+            if #visibleBuffs > 0 then
                 local step = (itemSize * iconZoom) + cdPadding
-                local totalW = (#visibleBuffs * (itemSize * iconZoom)) + ((#visibleBuffs - 1) * cdPadding)
-                local startX = -(totalW / 2) + ((itemSize * iconZoom) / 2)
-                for idx, bItem in ipairs(visibleBuffs) do
-                    local xPos = startX + ((idx - 1) * step)
-                    bItem:ClearAllPoints()
-                    bItem:SetPoint("CENTER", holder, "CENTER", xPos, 0)
+                if centerBuffs then
+                    local totalW = (#visibleBuffs * (itemSize * iconZoom)) + ((#visibleBuffs - 1) * cdPadding)
+                    local startX = -(totalW / 2) + ((itemSize * iconZoom) / 2)
+                    for idx, bItem in ipairs(visibleBuffs) do
+                        local xPos = startX + ((idx - 1) * step)
+                        bItem:ClearAllPoints()
+                        bItem:SetPoint("CENTER", holder, "CENTER", xPos, 0)
+                    end
+                else
+                    for idx, bItem in ipairs(visibleBuffs) do
+                        local xPos = (idx - 1) * step
+                        bItem:ClearAllPoints()
+                        bItem:SetPoint("CENTER", holder, "CENTER", xPos, 0)
+                    end
                 end
             end
         end
         return
-
-
     end
+
 
     viewer:ClearAllPoints()
     viewer:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
@@ -310,7 +316,7 @@ local function RunCooldownViewerSync(viewer, holder)
         local xOffset = col * (itemSize + cdPadding)
         local yOffset = -row * (itemSize + cdPadding)
 
-                local finalItemScale = iconZoom
+                        local finalItemScale = iconZoom
         if math.abs((item:GetScale() or 1) - finalItemScale) > 0.001 then
             item:SetScale(finalItemScale)
         end
@@ -318,8 +324,13 @@ local function RunCooldownViewerSync(viewer, holder)
         if math.abs((item:GetWidth() or 0) - itemSize) > 0.5 or math.abs((item:GetHeight() or 0) - itemSize) > 0.5 then
             item:SetSize(itemSize, itemSize)
         end
+        local cd = item.Cooldown or item.cooldown
+        if cd and cd.SetDrawSwipe then
+            cd:SetDrawSwipe(true)
+        end
         item:ClearAllPoints()
         item:SetPoint("TOPLEFT", holder, "TOPLEFT", xOffset, yOffset)
+
     end
 end
 

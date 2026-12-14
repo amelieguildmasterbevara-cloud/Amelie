@@ -206,57 +206,73 @@ ns.SetKeybindMode = SetKeybindMode
 kbDoneBtn:SetScript("OnClick", function()
 SetKeybindMode(false)
 end)
-ns.ToggleAmelieUI = function()
-if InCombatLockdown() then
-print("|cffff0000Cannot unlock bars while in combat!|r")
-return
-end
-ns.uiUnlocked = not ns.uiUnlocked
-local panel = CreatePositionPanel()
-for id, bar in pairs(Amelie) do
-if ns.uiUnlocked then
-if id == "pet" then
-UnregisterStateDriver(bar, "visibility")
-end
-bar:Show()
-bar:SetAlpha(1)
-bar.DragOverlay:EnableMouse(true)
-bar.DragOverlay:Show()
+ns.SetUIUnlocked = function(unlock)
+    if unlock and InCombatLockdown() then
+        print("|cffff0000Cannot unlock bars while in combat!|r")
+        return
+    end
+    if ns.uiUnlocked == unlock then return end
+    ns.uiUnlocked = unlock
+    local panel = CreatePositionPanel()
+    for id, bar in pairs(Amelie) do
+        if ns.uiUnlocked then
+            if id == "pet" then
+                UnregisterStateDriver(bar, "visibility")
+            end
+            bar:Show()
+            bar:SetAlpha(1)
+            bar.DragOverlay:EnableMouse(true)
+            bar.DragOverlay:Show()
         else
             bar.DragOverlay:EnableMouse(false)
             bar.DragOverlay:Hide()
             if id == "bags" and IsBagBarHidden() then
                 bar:Hide()
             elseif id == "pet" then
-ApplyPetBarStateDriver(bar)
-if IsHoverFadeEnabled(bar) and not ns.keybindMode then
-bar:SetAlpha(IsFrameOrChildHovered(bar) and 1 or 0)
-else
-bar:SetAlpha(1)
-end
-elseif bar.config.toggleGroup and AmelieDB and AmelieDB.hideToggleBars then
-bar:Hide()
-elseif IsHoverFadeEnabled(bar) and not ns.keybindMode then
-bar:SetAlpha(IsFrameOrChildHovered(bar) and 1 or 0)
-else
-bar:SetAlpha(1)
-end
-end
-end
-if ns.uiUnlocked then
+                ApplyPetBarStateDriver(bar)
+                if IsHoverFadeEnabled(bar) and not ns.keybindMode then
+                    bar:SetAlpha(IsFrameOrChildHovered(bar) and 1 or 0)
+                else
+                    bar:SetAlpha(1)
+                end
+            elseif bar.config.toggleGroup and AmelieDB and AmelieDB.hideToggleBars then
+                bar:Hide()
+            elseif IsHoverFadeEnabled(bar) and not ns.keybindMode then
+                bar:SetAlpha(IsFrameOrChildHovered(bar) and 1 or 0)
+            else
+                bar:SetAlpha(1)
+            end
+        end
+    end
+    if ns.uiUnlocked then
         panel:Show()
         panel.Refresh()
         print("|cff00ccff[Amelie]|r UI |cff47e0f0[UNLOCKED]|r — Select any bar, Pet, Bags, or Menu to move or toggle options.")
-    else
+        else
         ns.castbarTestMode = false
         if ns.UpdateCastbarTestPreview then
             ns.UpdateCastbarTestPreview()
         end
+        if ns.buffPreviewMode then
+            ns.buffPreviewMode = false
+            if BuffIconCooldownViewer and BuffIconCooldownViewer.SetIsEditing then
+                pcall(BuffIconCooldownViewer.SetIsEditing, BuffIconCooldownViewer, false)
+            end
+            if Amelie_SyncAllCooldownViewers then
+                Amelie_SyncAllCooldownViewers()
+            end
+        end
         panel:Hide()
         print("|cff00ccff[Amelie]|r UI |cff88ccee[LOCKED]|r and layout saved.")
     end
-PlaySound(850)
+
+    PlaySound(850)
 end
+
+ns.ToggleAmelieUI = function()
+    ns.SetUIUnlocked(not ns.uiUnlocked)
+end
+
 
 -- Enforce Account-Wide keybind set (1) across all characters & spec swaps
 local bindSyncFrame = CreateFrame("Frame")

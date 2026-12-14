@@ -128,11 +128,15 @@ local function ApplyUnitFrameHealthSettings()
         local h = (AmelieDB and AmelieDB.hideFriendlyNPCNames) and true or false
         if TotemFrame then
             TotemFrame:SetAlpha(h and 0 or 1)
-            TotemFrame:EnableMouse(not h)
+            if not InCombatLockdown() then
+                TotemFrame:EnableMouse(not h)
+            end
         end
         if PetFrame then
             PetFrame:SetAlpha(h and 0 or 1)
-            PetFrame:EnableMouse(not h)
+            if not InCombatLockdown() then
+                PetFrame:EnableMouse(not h)
+            end
         end
     end
     ApplyGuardianFramesVisibility()

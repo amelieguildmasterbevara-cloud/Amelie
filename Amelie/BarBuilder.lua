@@ -44,24 +44,26 @@ local function SafeUpdateButtonCooldown(button)
     local slot = SecureButton_GetModifiedAttribute(button, "action") or button.action or button:GetID()
     if not slot then return end
 
+    button.cooldown:SetDrawSwipe(true)
     if C_ActionBar and C_ActionBar.GetActionCooldownDuration and button.cooldown.SetCooldownFromDurationObject then
         local durationObj = C_ActionBar.GetActionCooldownDuration(slot)
         if durationObj then
-            button.cooldown:SetCooldownFromDurationObject(durationObj)
-        else
-            button.cooldown:Clear()
-        end
-    elseif C_ActionBar and C_ActionBar.GetActionCooldown then
-        local info = C_ActionBar.GetActionCooldown(slot)
-        if info and info.startTime and info.duration and (not issecretvalue or (not issecretvalue(info.startTime) and not issecretvalue(info.duration))) then
-            if info.isEnabled and info.duration > 0 then
-                button.cooldown:SetCooldown(info.startTime, info.duration, info.modRate or 1)
-            else
-                button.cooldown:Clear()
-            end
+            pcall(button.cooldown.SetCooldownFromDurationObject, button.cooldown, durationObj)
+            return
         end
     end
+    if C_ActionBar and C_ActionBar.GetActionCooldown then
+        local info = C_ActionBar.GetActionCooldown(slot)
+        if info and info.startTime ~= nil and info.duration ~= nil then
+            local ok = pcall(button.cooldown.SetCooldown, button.cooldown, info.startTime, info.duration, info.modRate or 1)
+            if ok then return end
+        end
+    end
+    if ActionButton_UpdateCooldown then
+        pcall(ActionButton_UpdateCooldown, button)
+    end
 end
+
 local function CreateAmelieBar(cfg)
     local scale = GetIconScalePercent() / 100
     local padding = GetIconPadding()
