@@ -97,7 +97,7 @@ Customizable action bars, matched faded-glass Player & Target castbars, and cool
 *   **`/specswap`** — Cycle specialization, talent loadout & equipment set (toggles between your first 2 specs by default; hold **Ctrl** to toggle matching talent loadouts & equipment sets with the same name, **Shift** for 3rd, or **Alt** for 4th — e.g., `DRUID:1-2/3/4`).
     *   **Example:** `/specswap MONK:2-3/1 Druid:2-3/1/4` (Shift + Alt click to swap directly, Ctrl + `/specswap` to sync equipment and talents).
 *   **`/gg`** — Leaves the arena but you still see the scoreboard.
-*   **`/rl`** — Reload the UI. _Pair with **[!AmelieBugGrabber](https://github.com/)** for clean, zero-bloat bug catching (with layered Arcane alert sound & `/amelie crates` sighting logger)—and the Jurassic Park sound works!_
+*   **`/rl`** — Reload the UI. _Pair with **[!AmelieBugGrabber](https://github.com/amelieguildmasterbevara-cloud/AmelieBugGrabber)** for clean, zero-bloat bug catching (with layered Arcane alert sound & `/amelie crates` sighting logger)—and the Jurassic Park sound works!_
 
 ***
 
