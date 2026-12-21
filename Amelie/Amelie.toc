@@ -1,0 +1,42 @@
+## Interface: 120107
+## Title: Amelie
+## Notes: Borderless action bars, cooldown manager tools and quality-of-life suite
+## SavedVariables: AmelieDB, CMABDB
+# NOTE: if you already have a .toc, keep YOUR header lines (Title, Interface, Version, Author, etc.)
+# and only replace the file list below. Load order matters: do not reorder.
+
+Core.lua
+Vendor.lua
+MiscUI.lua
+DmToggle.lua
+SpecSwap.lua
+LoginCVars.lua
+ProfileShare.lua
+ActionBarsCore.lua
+MicroBars.lua
+CooldownViewer.lua
+UIWidgets.lua
+PositionPanel.lua
+BarBuilder.lua
+Keybinds.lua
+BarsInit.lua
+Automation.lua
+ChatLoot.lua
+CombatBanner.lua
+Absorbs.lua
+BagIndicator.lua
+Castbar.lua
+UnitFrames.lua
+RaidFrames.lua
+ArenaFrames.lua
+Maps.lua
+DamageMeter.lua
+Nameplates.lua
+ChatLinks.lua
+AutoThank.lua
+Options.lua
+WarCrateCore.lua
+WarCrateEvents.lua
+WarCrateUI.lua
+ChatHistory.lua
+Frames.lua
