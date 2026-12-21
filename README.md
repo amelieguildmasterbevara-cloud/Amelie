@@ -1,5 +1,9 @@
 # Amelie — Official 1.0 Release
 
+<p align="center">
+  <img src="https://github.com/amelieguildmasterbevara-cloud/Amelie/blob/main/UI.jpg?raw=1" alt="Amelie UI" width="900" />
+</p>
+
 **Midnight 12.1.7+ Compatible**
 
 A high-FPS foundational UI overhaul featuring custom faded-glass unit frames, independent party & raid frames, a lightweight damage-only meter, clean rimless minimap, matching player & target castbars, enhanced action bars, nameplates, profile export/import sharing, and War Crate tracking without heavy replacement bloat.
