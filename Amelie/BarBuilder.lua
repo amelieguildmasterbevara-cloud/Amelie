@@ -335,7 +335,11 @@ end
                     pcall(btn.UpdateCount, btn)
                 end
                 local txt = btn.Count:GetText()
-                if txt and txt ~= "" then
+                local isSecret = issecretvalue and issecretvalue(txt)
+                if isSecret then
+                    btn.Count:SetAlpha(1)
+                    btn.Count:Show()
+                elseif txt and txt ~= "" then
                     btn.Count:SetAlpha(1)
                     btn.Count:Show()
                 else
@@ -431,7 +435,11 @@ end
                         pcall(btn.UpdateCount, btn)
                     end
                     local txt = btn.Count:GetText()
-                    if txt and txt ~= "" then
+                    local isSecret = issecretvalue and issecretvalue(txt)
+                    if isSecret then
+                        btn.Count:SetAlpha(1)
+                        btn.Count:Show()
+                    elseif txt and txt ~= "" then
                         btn.Count:SetAlpha(1)
                         btn.Count:Show()
                     else

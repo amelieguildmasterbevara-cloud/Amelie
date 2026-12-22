@@ -45,26 +45,26 @@ local DEBUFF_TYPE_COLORS = {
 }
 
 local TEST_RAID_DATA = {
-    { name = "Amelie",     class = "MONK",        hp = 100, absorb = 35, debuffType = "Magic",   icon = 135812 },
-    { name = "Kaelen",     class = "MAGE",        hp = 82,  absorb = 0,  debuffType = "Poison",  icon = 136085 },
-    { name = "Lyra",       class = "PRIEST",      hp = 94,  absorb = 20, debuffType = "Curse",   icon = 136139 },
-    { name = "Thoren",     class = "WARRIOR",     hp = 68,  absorb = 45, debuffType = "Disease", icon = 136066 },
-    { name = "Seraphina",  class = "PALADIN",     hp = 100, absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Vaelen",     class = "DEMONHUNTER", hp = 74,  absorb = 15, debuffType = "Magic",   icon = 135848 },
-    { name = "Draven",     class = "DEATHKNIGHT", hp = 91,  absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Elowen",     class = "DRUID",       hp = 58,  absorb = 30, debuffType = "Poison",  icon = 132104 },
-    { name = "Garrick",    class = "HUNTER",      hp = 100, absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Mira",       class = "WARLOCK",     hp = 87,  absorb = 25, debuffType = "Curse",   icon = 136175 },
-    { name = "Sylas",      class = "ROGUE",       hp = 63,  absorb = 0,  debuffType = "Disease", icon = 135978 },
-    { name = "Nymeria",    class = "SHAMAN",      hp = 96,  absorb = 10, debuffType = nil,       icon = nil },
-    { name = "Torin",      class = "EVOKER",      hp = 100, absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Isolde",     class = "PRIEST",      hp = 79,  absorb = 40, debuffType = "Magic",   icon = 135739 },
-    { name = "Ronan",      class = "PALADIN",     hp = 88,  absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Freya",      class = "MONK",        hp = 71,  absorb = 18, debuffType = "Poison",  icon = 136085 },
-    { name = "Bram",       class = "WARRIOR",     hp = 95,  absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Talia",      class = "MAGE",        hp = 66,  absorb = 22, debuffType = "Curse",   icon = 136139 },
-    { name = "Corin",      class = "DRUID",       hp = 100, absorb = 0,  debuffType = nil,       icon = nil },
-    { name = "Aria",       class = "HUNTER",      hp = 84,  absorb = 12, debuffType = nil,       icon = nil },
+    { name = "Amelie",     class = "MONK",        hp = 100, absorb = 35, debuffs = { { type = "Magic", icon = 135812 }, { type = "Poison", icon = 136085 } }, buffs = { 119611, 124682 } },
+    { name = "Kaelen",     class = "MAGE",        hp = 82,  absorb = 0,  debuffs = { { type = "Poison", icon = 136085 } }, buffs = { 135934 } },
+    { name = "Lyra",       class = "PRIEST",      hp = 94,  absorb = 20, debuffs = { { type = "Curse", icon = 136139 }, { type = "Magic", icon = 135739 }, { type = "Disease", icon = 136066 } }, buffs = { 139, 17 } },
+    { name = "Thoren",     class = "WARRIOR",     hp = 68,  absorb = 45, debuffs = { { type = "Disease", icon = 136066 } }, buffs = { 135934 } },
+    { name = "Seraphina",  class = "PALADIN",     hp = 100, absorb = 0,  debuffs = {}, buffs = { 53563, 156910 } },
+    { name = "Vaelen",     class = "DEMONHUNTER", hp = 74,  absorb = 15, debuffs = { { type = "Magic", icon = 135848 } }, buffs = {} },
+    { name = "Draven",     class = "DEATHKNIGHT", hp = 91,  absorb = 0,  debuffs = {}, buffs = { 135934 } },
+    { name = "Elowen",     class = "DRUID",       hp = 58,  absorb = 30, debuffs = { { type = "Poison", icon = 132104 }, { type = "Curse", icon = 136175 } }, buffs = { 774, 8936 } },
+    { name = "Garrick",    class = "HUNTER",      hp = 100, absorb = 0,  debuffs = {}, buffs = {} },
+    { name = "Mira",       class = "WARLOCK",     hp = 87,  absorb = 25, debuffs = { { type = "Curse", icon = 136175 } }, buffs = {} },
+    { name = "Sylas",      class = "ROGUE",       hp = 63,  absorb = 0,  debuffs = { { type = "Disease", icon = 135978 } }, buffs = {} },
+    { name = "Nymeria",    class = "SHAMAN",      hp = 96,  absorb = 10, debuffs = {}, buffs = { 61295 } },
+    { name = "Torin",      class = "EVOKER",      hp = 100, absorb = 0,  debuffs = {}, buffs = { 355941 } },
+    { name = "Isolde",     class = "PRIEST",      hp = 79,  absorb = 40, debuffs = { { type = "Magic", icon = 135739 } }, buffs = { 139 } },
+    { name = "Ronan",      class = "PALADIN",     hp = 88,  absorb = 0,  debuffs = {}, buffs = { 53563 } },
+    { name = "Freya",      class = "MONK",        hp = 71,  absorb = 18, debuffs = { { type = "Poison", icon = 136085 } }, buffs = { 119611 } },
+    { name = "Bram",       class = "WARRIOR",     hp = 95,  absorb = 0,  debuffs = {}, buffs = {} },
+    { name = "Talia",      class = "MAGE",        hp = 66,  absorb = 22, debuffs = { { type = "Curse", icon = 136139 } }, buffs = {} },
+    { name = "Corin",      class = "DRUID",       hp = 100, absorb = 0,  debuffs = {}, buffs = { 774 } },
+    { name = "Aria",       class = "HUNTER",      hp = 84,  absorb = 12, debuffs = {}, buffs = {} },
 }
 
 local function IsRaidClassColorEnabled()
@@ -250,55 +250,75 @@ local function CreateGroupCell(globalName)
 
     local roleIcon = overlay:CreateTexture(nil, "OVERLAY")
     roleIcon:SetSize(13, 13)
-	roleIcon:SetPoint("TOPLEFT", overlay, "TOPLEFT", 4, -2)
-roleIcon:SetTexture("Interface\LFGFrame\UI-LFG-ICON-PORTRAITROLES")
-roleIcon:Hide()
-cell.RoleIcon = roleIcon
-local nameText = overlay:CreateFontString(nil, "OVERLAY")
-nameText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 5, -3)
-nameText:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -4, -3)
-nameText:SetJustifyH("LEFT")
-nameText:SetWordWrap(false)
-nameText:SetFont("Fonts/ARIALN.TTF", 11, "OUTLINE")
-nameText:SetTextColor(1, 1, 1, 1)
-cell.NameText = nameText
-local hpText = overlay:CreateFontString(nil, "OVERLAY")
-hpText:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 5, 3)
-hpText:SetJustifyH("LEFT")
-hpText:SetFont("Fonts/ARIALN.TTF", 10, "OUTLINE")
-hpText:SetTextColor(0.85, 0.98, 1.0, 1)
-hpText:Hide()
-cell.HealthText = hpText
--- Single clean Cyan Leader Crown underneath the name (bottom-left)
-local leaderIcon = overlay:CreateTexture(nil, "OVERLAY")
-leaderIcon:SetSize(11, 11)
-leaderIcon:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 5, 3)
-leaderIcon:SetTexture("Interface\GroupFrame\UI-Group-LeaderIcon")
-leaderIcon:SetDesaturated(true)
-leaderIcon:SetVertexColor(0.35, 0.94, 1.0, 1)
-leaderIcon:Hide()
-cell.LeaderIcon = leaderIcon
+    roleIcon:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 4, 2)
+    roleIcon:SetTexture("Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES")
+    roleIcon:Hide()
+    cell.RoleIcon = roleIcon
+
+    local nameText = overlay:CreateFontString(nil, "OVERLAY")
+    nameText:SetPoint("TOPLEFT", overlay, "TOPLEFT", 5, -3)
+    nameText:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -4, -3)
+    nameText:SetJustifyH("LEFT")
+    nameText:SetWordWrap(false)
+    nameText:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    nameText:SetShadowColor(0, 0, 0, 0)
+    nameText:SetShadowOffset(0, 0)
+    nameText:SetTextColor(1, 1, 1, 1)
+    cell.NameText = nameText
+
+    local hpText = overlay:CreateFontString(nil, "OVERLAY")
+    hpText:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 5, 3)
+    hpText:SetJustifyH("LEFT")
+    hpText:SetFont("Fonts/ARIALN.TTF", 10, "OUTLINE")
+    hpText:SetTextColor(0.85, 0.98, 1.0, 1)
+    hpText:Hide()
+    cell.HealthText = hpText
+
+    -- Single clean Cyan Leader Crown next to role icon (bottom-left)
+    local leaderIcon = overlay:CreateTexture(nil, "OVERLAY")
+    leaderIcon:SetSize(11, 11)
+    leaderIcon:SetPoint("BOTTOMLEFT", overlay, "BOTTOMLEFT", 19, 3)
+    leaderIcon:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
+    leaderIcon:SetDesaturated(true)
+    leaderIcon:SetVertexColor(0.35, 0.94, 1.0, 1)
+    leaderIcon:Hide()
+    cell.LeaderIcon = leaderIcon
 cell.DebuffIcons = {}
-for d = 1, 3 do
-local dFrame = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
-dFrame:SetSize(14, 14)
-dFrame:SetPoint("BOTTOMRIGHT", overlay, "BOTTOMRIGHT", -3 - ((d - 1) * 15), 2)
-dFrame:SetBackdrop({
-bgFile = "Interface\Buttons\WHITE8X8",
-edgeFile = "Interface\Buttons\WHITE8X8",
-edgeSize = 1,
-})
-dFrame:SetBackdropColor(0, 0, 0, 0.9)
-dFrame:SetBackdropBorderColor(0.85, 0.24, 0.24, 1)
-local iconTex = dFrame:CreateTexture(nil, "ARTWORK")
-iconTex:SetPoint("TOPLEFT", dFrame, "TOPLEFT", 1, -1)
-iconTex:SetPoint("BOTTOMRIGHT", dFrame, "BOTTOMRIGHT", -1, 1)
-iconTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-dFrame.Icon = iconTex
-dFrame:Hide()
-cell.DebuffIcons[d] = dFrame
-end
-return cell
+    for d = 1, 2 do
+        local dFrame = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
+        dFrame:SetSize(12, 12)
+        dFrame:SetPoint("BOTTOMRIGHT", overlay, "BOTTOMRIGHT", -3 - ((d - 1) * 14), 3)
+        dFrame:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Buttons\\WHITE8X8",
+            edgeSize = 1,
+        })
+        dFrame:SetBackdropColor(0.04, 0.06, 0.09, 0.92)
+        dFrame:SetBackdropBorderColor(0.85, 0.24, 0.24, 0.95)
+        local iconTex = dFrame:CreateTexture(nil, "ARTWORK")
+        iconTex:SetPoint("TOPLEFT", dFrame, "TOPLEFT", 1, -1)
+        iconTex:SetPoint("BOTTOMRIGHT", dFrame, "BOTTOMRIGHT", -1, 1)
+        iconTex:SetTexCoord(0.10, 0.90, 0.10, 0.90)
+        dFrame.Icon = iconTex
+        dFrame:Hide()
+        cell.DebuffIcons[d] = dFrame
+    end
+
+    cell.BuffIcons = {}
+
+    local dispelOutline = CreateFrame("Frame", nil, visual, "BackdropTemplate")
+    dispelOutline:SetPoint("TOPLEFT", visual, "TOPLEFT", -2, 2)
+    dispelOutline:SetPoint("BOTTOMRIGHT", visual, "BOTTOMRIGHT", 2, -2)
+    dispelOutline:SetFrameLevel(overlay:GetFrameLevel() + 10)
+    dispelOutline:SetBackdrop({
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        edgeSize = 3,
+    })
+    dispelOutline:SetBackdropBorderColor(0.20, 0.60, 1.00, 1)
+    dispelOutline:Hide()
+    cell.DispelOutline = dispelOutline
+
+    return cell
 end
 local function GetActivePartyUnitList()
     local units = {}
@@ -343,56 +363,78 @@ local function GetActiveFriendlyArenaUnitList()
     end
     return units
 end
+local function SetCellDispelOutline(cell, dispelType)
+    local outline = cell and cell.DispelOutline
+    if not outline then return end
+    if not dispelType then
+        outline:Hide()
+        return
+    end
+    local col = DEBUFF_TYPE_COLORS[dispelType] or DEBUFF_TYPE_COLORS.None
+    outline:SetBackdropBorderColor(col[1], col[2], col[3], 1)
+    outline:Show()
+end
+
 local function UpdateCellDebuffs(cell, unit, isTest)
-for d = 1, 3 do
-cell.DebuffIcons[d]:Hide()
+    if type(cell) ~= "table" or type(cell.DebuffIcons) ~= "table" then return end
+    for d = 1, #cell.DebuffIcons do
+        local dFrame = cell.DebuffIcons[d]
+        if dFrame and dFrame.Hide then
+            dFrame:Hide()
+        end
+    end
+SetCellDispelOutline(cell, nil)
+
+    local dispelOnly = IsDispellableOnlyEnabled()
+    if not dispelOnly then
+        return
+    end
+
+    local canDispel = GetPlayerDispelCapabilities()
+    local activeOutlineType = nil
+
+    if isTest and ns.uiUnlocked then
+        local sample = TEST_RAID_DATA[cell.index]
+        if sample and type(sample.debuffs) == "table" then
+            local hasCapabilities = next(canDispel) ~= nil
+            local shown = 0
+            for _, entry in ipairs(sample.debuffs) do
+                local matches = entry.icon and (hasCapabilities and canDispel[entry.type] or (not hasCapabilities and entry.type ~= nil))
+                if matches and not activeOutlineType then
+                    activeOutlineType = entry.type
+                end
+            end
+        end
+        SetCellDispelOutline(cell, activeOutlineType)
+        return
+    end
+
+    if not unit or not UnitExists(unit) then return end
+    if not C_UnitAuras or not C_UnitAuras.GetDebuffDataByIndex then return end
+    local shownCount = 0
+    for i = 1, 40 do
+        local ok, auraData = pcall(C_UnitAuras.GetDebuffDataByIndex, unit, i)
+        if not ok or not auraData then break end
+        local icon = auraData.icon
+        local dispelName = auraData.dispelName
+        local isSecretType = issecretvalue and issecretvalue(dispelName)
+        local isSecretIcon = issecretvalue and issecretvalue(icon)
+        local isDispellable = (not isSecretType) and dispelName ~= nil and canDispel[dispelName] == true
+        if isDispellable and not activeOutlineType then
+            activeOutlineType = dispelName
+        end
+    end
+    SetCellDispelOutline(cell, activeOutlineType)
 end
-local dispelOnly = IsDispellableOnlyEnabled()
-local canDispel = GetPlayerDispelCapabilities()
-if isTest and ns.uiUnlocked then
-local sample = TEST_RAID_DATA[cell.index]
-if sample and sample.debuffType and sample.icon then
-if not dispelOnly or canDispel[sample.debuffType] then
-local dFrame = cell.DebuffIcons[1]
-local col = DEBUFF_TYPE_COLORS[sample.debuffType] or DEBUFF_TYPE_COLORS.None
-dFrame:SetBackdropBorderColor(col[1], col[2], col[3], 1)
-dFrame.Icon:SetTexture(sample.icon)
-dFrame:Show()
-end
-end
-return
-end
-if not unit or not UnitExists(unit) then return end
-if not C_UnitAuras or not C_UnitAuras.GetDebuffDataByIndex then return end
-local shownCount = 0
-for i = 1, 40 do
-if shownCount >= 3 then break end
-local ok, auraData = pcall(C_UnitAuras.GetDebuffDataByIndex, unit, i)
-if not ok or not auraData then break end
-local icon = auraData.icon
-local dispelName = auraData.dispelName
-local isSecretType = issecretvalue and issecretvalue(dispelName)
-local isSecretIcon = issecretvalue and issecretvalue(icon)
-if not isSecretIcon and icon then
-local allow = true
-if dispelOnly then
-if isSecretType then
-allow = false
-else
-allow = (dispelName ~= nil and canDispel[dispelName] == true)
-end
-end
-if allow then
-shownCount = shownCount + 1
-local dFrame = cell.DebuffIcons[shownCount]
-local dType = (not isSecretType and dispelName) or "None"
-local col = DEBUFF_TYPE_COLORS[dType] or DEBUFF_TYPE_COLORS.None
-dFrame:SetBackdropBorderColor(col[1], col[2], col[3], 1)
-dFrame.Icon:SetTexture(icon)
-dFrame:Show()
-end
-end
-end
+
+local function UpdateCellBuffs(cell, unit, isTest)
+    if type(cell) ~= "table" or type(cell.BuffIcons) ~= "table" then return end
+    for b = 1, #cell.BuffIcons do
+        local bFrame = cell.BuffIcons[b]
+        if bFrame and bFrame.Hide then
+            bFrame:Hide()
+        end
+    end
 end
 local function UpdateCellAbsorb(cell, unit, isTest)
 local sb = cell.AbsorbBar
@@ -450,15 +492,13 @@ if (testRole == "TANK" or testRole == "HEALER") and cell.RoleIcon and GetTexCoor
 local l, r, t, b = GetTexCoordsForRoleSmallCircle(testRole)
 cell.RoleIcon:SetTexCoord(l, r, t, b)
 cell.RoleIcon:Show()
-cell.NameText:ClearAllPoints()
-cell.NameText:SetPoint("LEFT", cell.RoleIcon, "RIGHT", 3, 0)
-cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
 elseif cell.RoleIcon then
 cell.RoleIcon:Hide()
+end
 cell.NameText:ClearAllPoints()
 cell.NameText:SetPoint("TOPLEFT", cell.Visual, "TOPLEFT", 5, -3)
 cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
-end
+cell.NameText:SetJustifyH("LEFT")
 local cc = IsRaidClassColorEnabled() and sample.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[sample.class]
 if cc then
 cell.HealthBar:SetStatusBarColor(cc.r, cc.g, cc.b, 0.78)
@@ -477,6 +517,7 @@ end
 end
 UpdateCellAbsorb(cell, nil, true)
 UpdateCellDebuffs(cell, nil, true)
+UpdateCellBuffs(cell, nil, true)
 else
 cell.Visual:SetAlpha(0)
 if not InCombatLockdown() then cell:EnableMouse(false) end
@@ -485,6 +526,7 @@ return
 end
 if not unit or not UnitExists(unit) then
 cell.Visual:SetAlpha(0)
+SetCellDispelOutline(cell, nil)
 if not InCombatLockdown() then
 cell:SetAttribute("unit", nil)
 cell:EnableMouse(false)
@@ -500,35 +542,41 @@ cell:EnableMouse(true)
 end
 local uName = UnitName(unit)
 pcall(function() cell.NameText:SetText(uName or "") end)
-cell.NameText:SetTextColor(1, 1, 1, 1)
+if not UnitIsConnected(unit) or UnitIsDeadOrGhost(unit) then
+    cell.NameText:SetTextColor(0.65, 0.65, 0.65, 0.85)
+else
+    cell.NameText:SetTextColor(1, 1, 1, 1)
+end
 local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
-if (role == "TANK" or role == "HEALER") and cell.RoleIcon and GetTexCoordsForRoleSmallCircle then
+local isSecretRole = issecretvalue and issecretvalue(role)
+local showRole = (not isSecretRole) and (role == "TANK" or role == "HEALER") and cell.RoleIcon and GetTexCoordsForRoleSmallCircle
+if showRole then
 local l, r, t, b = GetTexCoordsForRoleSmallCircle(role)
 cell.RoleIcon:SetTexCoord(l, r, t, b)
 cell.RoleIcon:Show()
-cell.NameText:ClearAllPoints()
-cell.NameText:SetPoint("LEFT", cell.RoleIcon, "RIGHT", 3, 0)
-cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
 elseif cell.RoleIcon then
 cell.RoleIcon:Hide()
+end
 cell.NameText:ClearAllPoints()
 cell.NameText:SetPoint("TOPLEFT", cell.Visual, "TOPLEFT", 5, -3)
 cell.NameText:SetPoint("TOPRIGHT", cell.Visual, "TOPRIGHT", -4, -3)
-end
+cell.NameText:SetJustifyH("LEFT")
 local isLeader = UnitIsGroupLeader and UnitIsGroupLeader(unit)
 local showLeader = isLeader and (not issecretvalue or not issecretvalue(isLeader))
 if not UnitIsConnected(unit) then
 cell.HealthBar:SetMinMaxValues(0, 1)
 cell.HealthBar:SetValue(0)
 cell.HealthBar:SetStatusBarColor(0.45, 0.45, 0.45, 0.65)
-cell.HealthText:SetText("|cff999999Offline|r")
+cell.HealthText:SetText("Offline")
+cell.HealthText:SetTextColor(1, 1, 1, 1)
 cell.HealthText:Show()
 if cell.LeaderIcon then cell.LeaderIcon:Hide() end
 elseif UnitIsDeadOrGhost(unit) then
 cell.HealthBar:SetMinMaxValues(0, 1)
 cell.HealthBar:SetValue(0)
 cell.HealthBar:SetStatusBarColor(0.75, 0.20, 0.20, 0.65)
-cell.HealthText:SetText("|cffff5555Dead|r")
+cell.HealthText:SetText("Dead")
+cell.HealthText:SetTextColor(1, 1, 1, 1)
 cell.HealthText:Show()
 if cell.LeaderIcon then cell.LeaderIcon:Hide() end
 else
@@ -559,6 +607,7 @@ end
 end
 UpdateCellAbsorb(cell, unit, false)
 UpdateCellDebuffs(cell, unit, false)
+UpdateCellBuffs(cell, unit, false)
 end
 local function RefreshAllCustomPartyCells()
 local units = GetActivePartyUnitList()
@@ -629,8 +678,12 @@ if cell.ClassIcon then
 local iconSz = math.max(10, math.floor(ch * 0.36))
 cell.ClassIcon:SetSize(iconSz, iconSz)
 end
-cell.NameText:SetFont("Fonts/ARIALN.TTF", nameFont, "OUTLINE")
-cell.HealthText:SetFont("Fonts/ARIALN.TTF", hpFont, "OUTLINE")
+local fontPath = (ChatFontNormal and select(1, ChatFontNormal:GetFont())) or STANDARD_TEXT_FONT
+cell.NameText:SetFont(fontPath, nameFont, "OUTLINE")
+cell.NameText:SetJustifyH("LEFT")
+cell.NameText:SetShadowColor(0, 0, 0, 0)
+cell.NameText:SetShadowOffset(0, 0)
+cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
 if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then
 cell.AbsorbBar.ShieldCrest:SetHeight(ch + 2)
 cell.AbsorbBar.ShieldBackCap:SetHeight(ch + 2)
@@ -662,8 +715,12 @@ if cell.ClassIcon then
 local iconSz = math.max(10, math.floor(ch * 0.36))
 cell.ClassIcon:SetSize(iconSz, iconSz)
 end
-cell.NameText:SetFont("Fonts/ARIALN.TTF", nameFont, "OUTLINE")
-cell.HealthText:SetFont("Fonts/ARIALN.TTF", hpFont, "OUTLINE")
+local fontPath = (ChatFontNormal and select(1, ChatFontNormal:GetFont())) or STANDARD_TEXT_FONT
+cell.NameText:SetFont(fontPath, nameFont, "OUTLINE")
+cell.NameText:SetJustifyH("LEFT")
+cell.NameText:SetShadowColor(0, 0, 0, 0)
+cell.NameText:SetShadowOffset(0, 0)
+cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
 if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then
 cell.AbsorbBar.ShieldCrest:SetHeight(ch + 2)
 cell.AbsorbBar.ShieldBackCap:SetHeight(ch + 2)
@@ -692,8 +749,12 @@ local function ApplyCustomFriendlyArenaFrameLayout()
             cell:ClearAllPoints()
             cell:SetSize(cw, ch)
             cell:SetPoint("TOPLEFT", friendlyArenaHolder, "TOPLEFT", 0, -((i - 1) * (ch + CELL_GAP)))
-            cell.NameText:SetFont("Fonts/ARIALN.TTF", nameFont, "OUTLINE")
-            cell.HealthText:SetFont("Fonts/ARIALN.TTF", hpFont, "OUTLINE")
+            local fontPath = (ChatFontNormal and select(1, ChatFontNormal:GetFont())) or STANDARD_TEXT_FONT
+cell.NameText:SetFont(fontPath, math.max(10, math.floor(ch * 0.34)), "OUTLINE")
+cell.NameText:SetJustifyH("LEFT")
+            cell.NameText:SetShadowColor(0, 0, 0, 0)
+            cell.NameText:SetShadowOffset(0, 0)
+            cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
             if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then
                 cell.AbsorbBar.ShieldCrest:SetHeight(ch + 2)
                 cell.AbsorbBar.ShieldBackCap:SetHeight(ch + 2)
@@ -835,19 +896,12 @@ UpdateSingleGroupCell(cell, unit, ns.partyFrameTestMode)
 break
 end
 end
-for i = 1, MAX_RAID_CELLS do
-    local cell = raidCells[i]
-    if cell and cell.activeUnit == unit then
-        UpdateSingleGroupCell(cell, unit, ns.raidFrameTestMode)
-        break
+        for i = 1, MAX_FRIENDLY_ARENA_CELLS do
+            local cell = friendlyArenaCells[i]
+            if cell and cell.activeUnit == unit then
+                UpdateSingleGroupCell(cell, unit, ns.friendlyArenaFrameTestMode)
+                break
+            end
+        end
     end
-end
-for i = 1, MAX_FRIENDLY_ARENA_CELLS do
-    local cell = friendlyArenaCells[i]
-    if cell and cell.activeUnit == unit then
-        UpdateSingleGroupCell(cell, unit, ns.friendlyArenaFrameTestMode)
-        break
-    end
-end
-end
 end)
