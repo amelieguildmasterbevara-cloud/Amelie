@@ -735,6 +735,14 @@ local function RefreshNameplateLiveCastbar(unit, interrupted)
         HidePlateLiveCastbar(plate)
         return
     end
+    if not UnitExists(unit) or UnitIsFriend("player", unit) or not UnitCanAttack("player", unit) then
+        HidePlateLiveCastbar(plate)
+        return
+    end
+    if UnitIsUnit(unit, "player") or UnitIsUnit(unit, "pet") then
+        HidePlateLiveCastbar(plate)
+        return
+    end
 
     if interrupted then
         local cb = plate._amelieLiveCastBar
