@@ -1,8 +1,6 @@
 # Amelie — Official 1.0 Release
 
-<p align="center">
-  ![Amelie UI](https://github.com/amelieguildmasterbevara-cloud/Amelie/blob/main/Ui.jpeg?raw=true)
-</p>
+<img src="https://raw.githubusercontent.com/amelieguildmasterbevara-cloud/Amelie/main/Ui.jpeg" alt="Amelie UI" width="600" />
 
 # Amelie — Official 1.0 Release
 
