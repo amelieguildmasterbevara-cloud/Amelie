@@ -198,28 +198,37 @@ local function GetSpellEntries()
         return {}, 0
     end
 
-    local sType = (sessionMode == "Overall") and Enum.DamageMeterSessionType.Overall or Enum.DamageMeterSessionType.Current
+    local sType = Enum.DamageMeterSessionType.Current
     local dType = Enum.DamageMeterType and Enum.DamageMeterType.DamageDone or 0
 
     local playerGUID = UnitGUID("player")
+    local fallbackSource = nil
     if C_DamageMeter.GetCombatSessionFromType then
         local okSess, session = pcall(C_DamageMeter.GetCombatSessionFromType, sType, dType)
         if okSess and session and session.combatSources then
             for _, src in ipairs(session.combatSources) do
-                if src.isLocalPlayer == true and src.sourceGUID and (not issecretvalue or not issecretvalue(src.sourceGUID)) then
-                    playerGUID = src.sourceGUID
+                if src.isLocalPlayer == true then
+                    fallbackSource = src
+                    if src.sourceGUID and (not issecretvalue or not issecretvalue(src.sourceGUID)) then
+                        playerGUID = src.sourceGUID
+                    end
                     break
                 end
             end
         end
     end
 
-    if not playerGUID or (issecretvalue and issecretvalue(playerGUID)) then
-        return {}, 0
+    local source = nil
+    if playerGUID and not (issecretvalue and issecretvalue(playerGUID)) then
+        local ok, src = pcall(C_DamageMeter.GetCombatSessionSourceFromType, sType, dType, playerGUID)
+        if ok and src and src.combatSpells then
+            source = src
+        end
     end
-
-    local ok, source = pcall(C_DamageMeter.GetCombatSessionSourceFromType, sType, dType, playerGUID)
-    if not ok or not source or not source.combatSpells then
+    if not source then
+        source = fallbackSource
+    end
+    if not source or not source.combatSpells then
         return {}, 0
     end
 
@@ -375,16 +384,37 @@ local function GetDamageEntries()
         local playerGUID = UnitGUID("player")
         local guid = (not issecretvalue or not issecretvalue(src.sourceGUID)) and src.sourceGUID or nil
         local srcName = (not issecretvalue or not issecretvalue(src.name)) and src.name or nil
+        local relSecret = (issecretvalue and issecretvalue(src.relationship))
+            or (canaccessvalue and not canaccessvalue(src.relationship))
+        local rel = (not relSecret) and src.relationship or nil
+        local enemyRel = Enum and Enum.DamageMeterRelationship and Enum.DamageMeterRelationship.Enemy
+        local isExplicitEnemy = (enemyRel ~= nil and rel == enemyRel)
+
+        local partyRel = Enum and Enum.DamageMeterRelationship and Enum.DamageMeterRelationship.Party
         local isFriendly = (not isPvPInstance)
             or isPlayer
             or (guid and playerGUID and guid == playerGUID)
-            or (Enum and Enum.DamageMeterRelationship and src.relationship == Enum.DamageMeterRelationship.Party)
-            or (srcName and (UnitInParty(srcName) or UnitInRaid(srcName)))
+            or (not isExplicitEnemy and (
+                (partyRel ~= nil and rel == partyRel)
+                or (srcName and (UnitInParty(srcName) or UnitInRaid(srcName)))
+                or (rel == nil and guid == nil)
+            ))
+
+        local resolvedName = srcName
+        if not resolvedName and isPlayer then
+            resolvedName = UnitName("player")
+        end
+        if not resolvedName and guid and GetPlayerInfoByGUID then
+            local okInfo, _, _, _, _, _, nameByGUID = pcall(GetPlayerInfoByGUID, guid)
+            if okInfo and nameByGUID and nameByGUID ~= "" then
+                resolvedName = nameByGUID
+            end
+        end
 
         if isFriendly then
             table.insert(entries, {
                 rank = idx,
-                name = src.name or (isPlayer and UnitName("player")) or ("Player " .. idx),
+                name = resolvedName or ("Player " .. idx),
                 class = classFile,
                 total = total,
                 sortVal = (not isSecretTotal and type(total) == "number") and total or 0,
@@ -793,16 +823,22 @@ end)
 resetBtn:SetScript("OnLeave", function()
 resetText:SetTextColor(1, 1, 1, 1)
 end)
-resetBtn:SetScript("OnClick", function()
-overallSpells = {}
-if C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then
-pcall(C_DamageMeter.ResetAllCombatSessions)
+local function ResetDamageMeterSessions(resetBlizzSessions)
+    overallSpells = {}
+    spellScrollOffset = 0
+    if resetBlizzSessions and C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then
+        pcall(C_DamageMeter.ResetAllCombatSessions)
+    end
+    dmDirty = true
+    RefreshAmelieDamageMeter()
+    if ns.RefreshSpellBreakdownWindow then
+        ns.RefreshSpellBreakdownWindow()
+    end
 end
-RefreshAmelieDamageMeter()
-if ns.RefreshSpellBreakdownWindow then
-    ns.RefreshSpellBreakdownWindow()
-end
+ns.ResetDamageMeterSessions = ResetDamageMeterSessions
 
+resetBtn:SetScript("OnClick", function()
+    ResetDamageMeterSessions(true)
 end)
 -- Mode Toggle Button ("M") right next to "R" to switch between Current & Overall
 local modeBtn = CreateFrame("Button", nil, f)
@@ -867,35 +903,51 @@ RefreshAmelieDamageMeter()
 end
 local dmEvents = CreateFrame("Frame")
 dmEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+dmEvents:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 dmEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
 dmEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 dmEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
 dmEvents:RegisterEvent("SPELLS_CHANGED")
 pcall(function() dmEvents:RegisterEvent("DAMAGE_METER_COMBAT_SESSION_UPDATED") end)
 
+local lastPvPInstanceKey = nil
+local function CheckArenaOrBGReset()
+    local inInstance, instanceType = IsInInstance()
+    if inInstance and (instanceType == "arena" or instanceType == "pvp") then
+        local _, _, _, _, _, _, _, instanceMapID = GetInstanceInfo()
+        local key = tostring(instanceType) .. ":" .. tostring(instanceMapID or 0)
+        if key ~= lastPvPInstanceKey then
+            lastPvPInstanceKey = key
+            if ResetDamageMeterSessions then
+                ResetDamageMeterSessions(false)
+            elseif ns.ResetDamageMeterSessions then
+                ns.ResetDamageMeterSessions(false)
+            end
+        end
+    else
+        lastPvPInstanceKey = nil
+    end
+end
+
 dmEvents:SetScript("OnEvent", function(_, event, isInitialLogin, isReloadingUi)
     if event == "PLAYER_ENTERING_WORLD" then
         SuppressBlizzardDefaultDamageMeter()
-        local inInstance, instanceType = IsInInstance()
-        local enteringInstancedContent = inInstance and (instanceType == "party" or instanceType == "raid" or instanceType == "pvp" or instanceType == "scenario")
-        if isInitialLogin or isReloadingUi or enteringInstancedContent then
-            if C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then
-                pcall(C_DamageMeter.ResetAllCombatSessions)
-            end
-        end
         PreloadSpellIcons()
         SetupDamageMeter()
+        CheckArenaOrBGReset()
+        dmDirty = true
+        RefreshAmelieDamageMeter()
+    elseif event == "ZONE_CHANGED_NEW_AREA" then
+        CheckArenaOrBGReset()
+        dmDirty = true
         RefreshAmelieDamageMeter()
     elseif event == "SPELLS_CHANGED" then
         PreloadSpellIcons()
     elseif event == "PLAYER_REGEN_DISABLED" then
-        if C_DamageMeter and C_DamageMeter.ResetAllCombatSessions then
-            pcall(C_DamageMeter.ResetAllCombatSessions)
-        end
         dmDirty = true
         RefreshAmelieDamageMeter()
-        if RefreshSpellBreakdownWindow then
-            RefreshSpellBreakdownWindow()
+        if ns.RefreshSpellBreakdownWindow then
+            ns.RefreshSpellBreakdownWindow()
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         -- Snapshot current combat spells into Overall
@@ -922,8 +974,8 @@ dmEvents:SetScript("OnEvent", function(_, event, isInitialLogin, isReloadingUi)
             end
         end
         RefreshAmelieDamageMeter()
-        if RefreshSpellBreakdownWindow then
-            RefreshSpellBreakdownWindow()
+        if ns.RefreshSpellBreakdownWindow then
+            ns.RefreshSpellBreakdownWindow()
         end
     else
         dmDirty = true

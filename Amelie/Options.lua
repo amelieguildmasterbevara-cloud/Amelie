@@ -173,13 +173,6 @@ potatoWatcher:SetScript("OnEvent", function(_, event, cvarName, newValue)
         return
     end
 
-    if event == "PLAYER_REGEN_ENABLED" then
-        if UIErrorsFrame then
-            UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
-        end
-        return
-    end
-
     if event == "LFG_OFFER_CONTINUE" then
         if AmelieDB and AmelieDB.autoTagAlong == true then
             for i = 1, 4 do
@@ -252,12 +245,16 @@ local function CreatePQOptionsPanel()
         },
 
         {
-            label = "Quest Objective (!) & Rare (* RARE) Markers",
-            get = function() return not (AmelieDB and AmelieDB.hideQuestRareMarkers) end,
+            label = "Rare Markers (* RARE)",
+            get = function() return not (AmelieDB and AmelieDB.hideRareMarker) end,
             set = function(val)
                 AmelieDB = AmelieDB or {}
-                AmelieDB.hideQuestRareMarkers = not val
-                RefreshAllNameplate3Features()
+                AmelieDB.hideRareMarker = not val
+                if RefreshAllNameplate3Features then
+                    RefreshAllNameplate3Features()
+                elseif ns.RefreshAllNameplate3Features then
+                    ns.RefreshAllNameplate3Features()
+                end
             end,
         },
         {
@@ -374,7 +371,7 @@ if SetCVar then
 SetCVar("Sound_EnableErrorSpeech", val and "0" or "1")
 end
 if UIErrorsFrame then
-if val and InCombatLockdown() then
+if val then
 UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
 else
 UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")

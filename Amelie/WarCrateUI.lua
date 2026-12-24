@@ -146,7 +146,6 @@ local EnsureRow
             AmelieDB.warCrateSoundEnabled = not AmelieDB.warCrateSoundEnabled
             headerMenu:Hide()
             ns.RefreshWarCrateUI()
-            PlaySound(850)
         end)
 
         headerMenu:SetScript("OnUpdate", function(self)
@@ -175,7 +174,6 @@ local EnsureRow
                     headerMenu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (cx / scale) + 4, (cy / scale) - 4)
                     headerMenu:Show()
                 end
-                PlaySound(850)
             end
         end)
 
@@ -192,7 +190,6 @@ local EnsureRow
             BroadcastAllTimers("GUILD")
         end
         ScanMinimapVignettes()
-        PlaySound(850)
     end)
 
     local annBtn = CreateBluePanelButton(f, 22, 18, "A", true)
@@ -200,7 +197,6 @@ local EnsureRow
     annBtn:SetScript("OnClick", function()
         AmelieDB.warCrateAutoAnnounce = not AmelieDB.warCrateAutoAnnounce
         ns.RefreshWarCrateUI()
-        PlaySound(850)
     end)
     annBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -218,7 +214,6 @@ local EnsureRow
         else
             f:Hide()
         end
-        PlaySound(850)
     end)
 
     local activeHeader = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -346,7 +341,6 @@ row:SetScript("OnDragStop", function()
                     AmelieDB.warCrateMuted[zKey] = false
                 end
             end
-            PlaySound(850)
             ns.RefreshWarCrateUI()
         end)
 
@@ -354,7 +348,6 @@ row:SetScript("OnDragStop", function()
             if not self.zoneKey then return end
             if self.altKey and IsShiftKeyDown() and button == "LeftButton" then
                 if SwapAltShardToActive(self.zoneKey, self.altKey) then
-                    PlaySound(850)
                     ns.RefreshWarCrateUI()
                 end
                 return
@@ -384,7 +377,6 @@ row:SetScript("OnDragStop", function()
                 else
                     print("|cff20e0b0" .. msg .. "|r")
                 end
-                PlaySound(850)
             elseif button == "RightButton" then
                 local timeStr = st and (st.isLive and "DROP NOW!" or FormatMMSS(st.remaining)) or "Unknown"
                 local statusTag = (st and not st.confirmed) and " (Est.)" or ""
@@ -396,7 +388,6 @@ row:SetScript("OnDragStop", function()
                 else
                     print("|cff20e0b0" .. msg .. "|r")
                 end
-                PlaySound(850)
             end
         end)
 

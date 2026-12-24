@@ -175,7 +175,7 @@ local function OpenFramesPanel()
     if not framesPanel then
         framesPanel = CreateFrame("Frame", "AmelieFramesPanel", UIParent, "BackdropTemplate")
         tinsert(UISpecialFrames, "AmelieFramesPanel")
-        framesPanel:SetSize(435, 440)
+        framesPanel:SetSize(435, 441)
         framesPanel:SetPoint("CENTER")
         framesPanel:SetFrameStrata("DIALOG")
         framesPanel:SetMovable(true)
@@ -278,33 +278,7 @@ local function OpenFramesPanel()
             if ns.RefreshAllNameplate3Features then ns.RefreshAllNameplate3Features() end
         end)
 
-        framesPanel.customUnitFramesCB = AddFramesCheckbox(-242, "Use Custom Faded-Glass Unit Frames (Player & Target)", function(self)
-            if InCombatLockdown() then
-                self:SetChecked(AmelieDB == nil or AmelieDB.useCustomUnitFrames ~= false)
-                print("|cffff0000Cannot toggle custom unit frames while in combat!|r")
-                return
-            end
-            AmelieDB = AmelieDB or {}
-            AmelieDB.useCustomUnitFrames = self:GetChecked() and true or false
-            if ns.RefreshCustomUnitFramesVisibility then
-                ns.RefreshCustomUnitFramesVisibility()
-            end
-        end)
-
-        framesPanel.customRaidFramesCB = AddFramesCheckbox(-270, "Use Custom Faded-Glass Party & Raid Frames", function(self)
-            if InCombatLockdown() then
-                self:SetChecked(AmelieDB == nil or AmelieDB.useCustomRaidFrames ~= false)
-                print("|cffff0000Cannot toggle custom raid frames while in combat!|r")
-                return
-            end
-            AmelieDB = AmelieDB or {}
-            AmelieDB.useCustomRaidFrames = self:GetChecked() and true or false
-            if ns.RefreshCustomRaidFramesVisibility then
-                ns.RefreshCustomRaidFramesVisibility()
-            end
-        end)
-
-        framesPanel.raidDispelOnlyCB = AddFramesCheckbox(-298, "Party & Raid Frames: Show Dispellable Debuffs Only", function(self)
+        framesPanel.raidDispelOnlyCB = AddFramesCheckbox(-242, "Party & Raid Frames: Show Dispellable Debuffs Only", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.raidDispellableOnly = self:GetChecked() and true or false
             if ns.RefreshAllCustomRaidCells then
@@ -312,11 +286,32 @@ local function OpenFramesPanel()
             end
         end)
 
-        framesPanel.raidClassColorCB = AddFramesCheckbox(-326, "Party & Raid Frames: Class-Colored Health Bars", function(self)
+        framesPanel.raidClassColorCB = AddFramesCheckbox(-270, "Party & Raid Frames: Class-Colored Health Bars", function(self)
             AmelieDB = AmelieDB or {}
             AmelieDB.raidClassColor = self:GetChecked() and true or false
             if ns.RefreshAllCustomRaidCells then
                 ns.RefreshAllCustomRaidCells()
+            end
+        end)
+
+        framesPanel.hideArenaFramesCB = AddFramesCheckbox(-304, "Hide Enemy Arena Frames", function(self)
+            if InCombatLockdown() then
+                self:SetChecked(AmelieDB and AmelieDB.hideArenaFrames and true or false)
+                print("|cffff0000Cannot toggle arena frames while in combat!|r")
+                return
+            end
+            AmelieDB = AmelieDB or {}
+            AmelieDB.hideArenaFrames = self:GetChecked() and true or false
+            if ns.RefreshCustomArenaFramesVisibility then
+                ns.RefreshCustomArenaFramesVisibility()
+            end
+        end)
+
+        framesPanel.arenaCastBarsCB = AddFramesCheckbox(-332, "Show Enemy Arena Cast Bars", function(self)
+            AmelieDB = AmelieDB or {}
+            AmelieDB.showArenaCastBars = self:GetChecked() and true or false
+            if ns.RefreshAllArenaCastbars then
+                ns.RefreshAllArenaCastbars()
             end
         end)
 
@@ -340,10 +335,8 @@ local function OpenFramesPanel()
         backBtn:SetPoint("BOTTOMLEFT", 16, 14)
         backBtn:SetScript("OnClick", function()
             framesPanel:Hide()
-            if SlashCmdList["AMELIEOPTIONS"] then
-                SlashCmdList["AMELIEOPTIONS"]("")
-            elseif SlashCmdList["AMELIE"] then
-                SlashCmdList["AMELIE"]("options")
+            if SlashCmdList["AMELIE"] then
+                SlashCmdList["AMELIE"]("")
             elseif AmelieOptionsFrame then
                 AmelieOptionsFrame:Show()
             end
@@ -358,10 +351,10 @@ local function OpenFramesPanel()
     framesPanel.targetGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideTargetGlow))
     framesPanel.mouseoverGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideMouseoverGlow))
         framesPanel.executeGlowCB:SetChecked(not (AmelieDB and AmelieDB.hideExecuteGlow))
-    framesPanel.customUnitFramesCB:SetChecked(AmelieDB == nil or AmelieDB.useCustomUnitFrames ~= false)
-    framesPanel.customRaidFramesCB:SetChecked(AmelieDB == nil or AmelieDB.useCustomRaidFrames ~= false)
     framesPanel.raidDispelOnlyCB:SetChecked(AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false)
     framesPanel.raidClassColorCB:SetChecked(AmelieDB and AmelieDB.raidClassColor == true)
+    framesPanel.hideArenaFramesCB:SetChecked(AmelieDB and AmelieDB.hideArenaFrames and true or false)
+    framesPanel.arenaCastBarsCB:SetChecked(AmelieDB == nil or AmelieDB.showArenaCastBars ~= false)
 
     for _, cb in ipairs({
         framesPanel.healthCB,
@@ -371,10 +364,10 @@ local function OpenFramesPanel()
         framesPanel.targetGlowCB,
         framesPanel.mouseoverGlowCB,
         framesPanel.executeGlowCB,
-        framesPanel.customUnitFramesCB,
-        framesPanel.customRaidFramesCB,
         framesPanel.raidDispelOnlyCB,
         framesPanel.raidClassColorCB,
+        framesPanel.hideArenaFramesCB,
+        framesPanel.arenaCastBarsCB,
     }) do
 
         cb:UpdateLabelColor()
@@ -389,14 +382,11 @@ SLASH_AmelieFRAMES1 = "/frames"
 SlashCmdList["AmelieFRAMES"] = OpenFramesPanel
 
 local frameWatcher = CreateFrame("Frame")
-frameWatcher:RegisterEvent("PLAYER_LOGIN")
 frameWatcher:RegisterEvent("PLAYER_TARGET_CHANGED")
 frameWatcher:RegisterUnitEvent("UNIT_HEALTH", "target")
 frameWatcher:RegisterUnitEvent("UNIT_MAXHEALTH", "target")
 frameWatcher:SetScript("OnEvent", function(_, event, unit)
-    if event == "PLAYER_LOGIN" then
-        ApplyUnitFrameHealthSettings()
-    elseif event == "PLAYER_TARGET_CHANGED" or ((event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH") and unit == "target") then
+    if event == "PLAYER_TARGET_CHANGED" or ((event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH") and unit == "target") then
         UpdateTargetHealthOverlay()
     end
 end)

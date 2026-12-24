@@ -27,8 +27,8 @@ Absorbs.lua
 BagIndicator.lua
 Castbar.lua
 UnitFrames.lua
-RaidFrames.lua
 ArenaFrames.lua
+RaidFrames.lua
 Maps.lua
 DamageMeter.lua
 Nameplates.lua

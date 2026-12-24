@@ -31,6 +31,14 @@ dbInitFrame:SetScript("OnEvent", function(self, _, loadedAddon)
 	if AmelieDB.tabPlayerOnly == nil then AmelieDB.tabPlayerOnly = false end
 	if AmelieDB.friendlyArenaCellWidth == nil then AmelieDB.friendlyArenaCellWidth = 140 end
 	if AmelieDB.friendlyArenaCellHeight == nil then AmelieDB.friendlyArenaCellHeight = 38 end
+	if AmelieDB.showArenaCastBars == nil then AmelieDB.showArenaCastBars = true end
+	if AmelieDB.arenaCastbarWidth == nil then AmelieDB.arenaCastbarWidth = 140 end
+	if AmelieDB.arenaCastbarHeight == nil then AmelieDB.arenaCastbarHeight = 14 end
+	if AmelieDB.nameplateCastbarWidth == nil then AmelieDB.nameplateCastbarWidth = 156 end
+	if AmelieDB.nameplateCastbarHeight == nil then AmelieDB.nameplateCastbarHeight = 14 end
+	if AmelieDB.nameplateCastbarOffsetX == nil then AmelieDB.nameplateCastbarOffsetX = 0 end
+	if AmelieDB.nameplateCastbarOffsetY == nil then AmelieDB.nameplateCastbarOffsetY = -4 end
+	if AmelieDB.hideDefaultNameplateCastbar == nil then AmelieDB.hideDefaultNameplateCastbar = true end
 end)
 ns.Amelie_UpdateBar4BinderDriver = nil
 ns.Amelie_ApplyBar4PageDriver = nil

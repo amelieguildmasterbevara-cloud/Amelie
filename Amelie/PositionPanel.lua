@@ -33,8 +33,9 @@ local EnsureExtraBlueOutliner = ns.EnsureExtraBlueOutliner
 
 local function CreatePositionPanel()
     if ns.posPanel then return ns.posPanel end
+    local panelW = 780
     local f = CreateFrame("Frame", "AmelieBarPosPanel", UIParent, "BackdropTemplate")
-    f:SetSize(680, 298)
+    f:SetSize(panelW, 356)
 
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
     f:SetFrameStrata("DIALOG")
@@ -71,10 +72,43 @@ local function CreatePositionPanel()
     f.TitleText = title
 
         f.TabButtons = {}
+    if type(selectorOrder) == "table" then
+        local hasArenaCast = false
+        for _, id in ipairs(selectorOrder) do
+            if id == "arenacastbars" then
+                hasArenaCast = true
+                break
+            end
+        end
+        if not hasArenaCast then
+            table.insert(selectorOrder, "arenacastbars")
+        end
+        local hasNPCast = false
+        for _, id in ipairs(selectorOrder) do
+            if id == "nameplatecastbars" then
+                hasNPCast = true
+                break
+            end
+        end
+        if not hasNPCast then
+            table.insert(selectorOrder, "nameplatecastbars")
+        end
+        local hasNPCast = false
+        for _, id in ipairs(selectorOrder) do
+            if id == "nameplatecastbars" then
+                hasNPCast = true
+                break
+            end
+        end
+        if not hasNPCast then
+            table.insert(selectorOrder, "nameplatecastbars")
+        end
+    end
+
     local row1Count = 11 -- Bar 1-6, Pet, Stance, Bags, Menu, LFG
-    local row2Count = #selectorOrder - row1Count -- Ess CD, Util CD, Buff CD, Castbar, Tgt Cast, Player, Target, Raid
-    local row1Spacing = (680 - 24) / row1Count
-    local row2Spacing = (680 - 24) / row2Count
+    local row2Count = #selectorOrder - row1Count
+    local row1Spacing = (panelW - 24) / row1Count
+    local row2Spacing = (panelW - 24) / row2Count
 
     for idx, id in ipairs(selectorOrder) do
         local label = (id == "pet" and "Pet") or (id == "stance" and "Stance") or (id == "bags" and "Bags") or (id == "menu" and "Menu")
@@ -89,6 +123,7 @@ local function CreatePositionPanel()
             or (id == "partyframes" and "Party")
             or (id == "raidframes" and "Raid")
             or (id == "arenaframes" and "Arena")
+            or (id == "arenacastbars" and "Arena Cast")
             or (id == "friendlyarenaframes" and "F.Arena")
             or (id == "minimap" and "Map")
             or (id == "damagemeter" and "DPS")
@@ -100,10 +135,15 @@ local function CreatePositionPanel()
         local tabW = spacing - 3
         local tabY = isRow2 and -57 or -34
 
-        local b = CreateBluePanelButton(f, tabW, 20, label, false)
+        local tabLabels = {
+            arenacastbars = "Arena Cast",
+            nameplatecastbars = "NP Cast",
+        }
+        local finalLabel = tabLabels[id] or label
+        local b = CreateBluePanelButton(f, tabW, 20, finalLabel, false)
         b:SetPoint("TOPLEFT", f, "TOPLEFT", 12 + (colIdx - 1) * spacing, tabY)
         b:SetScript("OnClick", function()
-            if Amelie[id] then
+            if Amelie[id] or id == "nameplatecastbars" then
                 ns.selectedBarID = id
                 f.Refresh()
                 PlaySound(850)
@@ -112,6 +152,7 @@ local function CreatePositionPanel()
         f.TabButtons[id] = b
     end
 
+    AmelieDB = AmelieDB or {}
 
     local function CreateCoordRow(axisLabel, yOffset, isX)
         local lbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -131,6 +172,32 @@ local function CreatePositionPanel()
         plusBtn:SetPoint("LEFT", edit, "RIGHT", 6, 0)
 
         local function ApplyDelta(delta)
+            if ns.selectedBarID == "arenacastbars" then
+                AmelieDB = AmelieDB or {}
+                local ox = tonumber(AmelieDB.arenaCastbarOffsetX) or 0
+                local oy = tonumber(AmelieDB.arenaCastbarOffsetY) or -2
+                if isX then
+                    AmelieDB.arenaCastbarOffsetX = ox + delta
+                else
+                    AmelieDB.arenaCastbarOffsetY = oy + delta
+                end
+                if ns.ApplyArenaCastbarLayout then ns.ApplyArenaCastbarLayout() end
+                if ns.RefreshAllArenaCastbars then ns.RefreshAllArenaCastbars() end
+                f.Refresh()
+                return
+            elseif ns.selectedBarID == "nameplatecastbars" then
+                AmelieDB = AmelieDB or {}
+                local ox = tonumber(AmelieDB.nameplateCastbarOffsetX) or 0
+                local oy = tonumber(AmelieDB.nameplateCastbarOffsetY) or -4
+                if isX then
+                    AmelieDB.nameplateCastbarOffsetX = ox + delta
+                else
+                    AmelieDB.nameplateCastbarOffsetY = oy + delta
+                end
+                if ns.ApplyNameplateCastbarLayout then ns.ApplyNameplateCastbarLayout() end
+                f.Refresh()
+                return
+            end
             local bar = Amelie[ns.selectedBarID]
             if not bar then return end
             local cx, cy = GetBarCenterCoords(bar)
@@ -151,6 +218,28 @@ local function CreatePositionPanel()
         edit:SetScript("OnEnterPressed", function(self)
             self:ClearFocus()
             local val = tonumber(self:GetText())
+            if val and ns.selectedBarID == "arenacastbars" then
+                AmelieDB = AmelieDB or {}
+                if isX then
+                    AmelieDB.arenaCastbarOffsetX = val
+                else
+                    AmelieDB.arenaCastbarOffsetY = val
+                end
+                if ns.ApplyArenaCastbarLayout then ns.ApplyArenaCastbarLayout() end
+                if ns.RefreshAllArenaCastbars then ns.RefreshAllArenaCastbars() end
+                f.Refresh()
+                return
+            elseif val and ns.selectedBarID == "nameplatecastbars" then
+                AmelieDB = AmelieDB or {}
+                if isX then
+                    AmelieDB.nameplateCastbarOffsetX = val
+                else
+                    AmelieDB.nameplateCastbarOffsetY = val
+                end
+                if ns.ApplyNameplateCastbarLayout then ns.ApplyNameplateCastbarLayout() end
+                f.Refresh()
+                return
+            end
             local bar = Amelie[ns.selectedBarID]
             if val and bar then
                 local cx, cy = GetBarCenterCoords(bar)
@@ -197,6 +286,8 @@ local function CreatePositionPanel()
             or ns.selectedBarID == "partyframes"
             or ns.selectedBarID == "raidframes"
             or ns.selectedBarID == "arenaframes"
+            or ns.selectedBarID == "arenacastbars"
+            or ns.selectedBarID == "nameplatecastbars"
             or ns.selectedBarID == "friendlyarenaframes"
             or ns.selectedBarID == "damagemeter"
     end
@@ -228,6 +319,12 @@ local function CreatePositionPanel()
         elseif ns.selectedBarID == "arenaframes" then
             AmelieDB.arenaCellWidth = math.max(80, math.min(300, math.floor(newWidth)))
             if ns.ApplyCustomArenaFrameLayout then ns.ApplyCustomArenaFrameLayout() end
+        elseif ns.selectedBarID == "arenacastbars" then
+            AmelieDB.arenaCastbarWidth = math.max(80, math.min(300, math.floor(newWidth)))
+            if ns.ApplyArenaCastbarLayout then ns.ApplyArenaCastbarLayout() end
+        elseif ns.selectedBarID == "nameplatecastbars" then
+            AmelieDB.nameplateCastbarWidth = math.max(80, math.min(320, math.floor(newWidth)))
+            if ns.ApplyNameplateCastbarLayout then ns.ApplyNameplateCastbarLayout() end
         elseif ns.selectedBarID == "friendlyarenaframes" then
             AmelieDB.friendlyArenaCellWidth = math.max(80, math.min(300, math.floor(newWidth)))
             if ns.ApplyCustomFriendlyArenaFrameLayout then ns.ApplyCustomFriendlyArenaFrameLayout() end
@@ -260,6 +357,12 @@ local function CreatePositionPanel()
         elseif ns.selectedBarID == "arenaframes" then
             AmelieDB.arenaCellHeight = math.max(20, math.min(80, math.floor(newHeight)))
             if ns.ApplyCustomArenaFrameLayout then ns.ApplyCustomArenaFrameLayout() end
+        elseif ns.selectedBarID == "arenacastbars" then
+            AmelieDB.arenaCastbarHeight = math.max(8, math.min(36, math.floor(newHeight)))
+            if ns.ApplyArenaCastbarLayout then ns.ApplyArenaCastbarLayout() end
+        elseif ns.selectedBarID == "nameplatecastbars" then
+            AmelieDB.nameplateCastbarHeight = math.max(8, math.min(36, math.floor(newHeight)))
+            if ns.ApplyNameplateCastbarLayout then ns.ApplyNameplateCastbarLayout() end
         elseif ns.selectedBarID == "friendlyarenaframes" then
             AmelieDB.friendlyArenaCellHeight = math.max(20, math.min(80, math.floor(newHeight)))
             if ns.ApplyCustomFriendlyArenaFrameLayout then ns.ApplyCustomFriendlyArenaFrameLayout() end
@@ -287,6 +390,10 @@ local function CreatePositionPanel()
             return AmelieDB.raidCellWidth or (ns.DEFAULT_RAID_CELL_W or 92)
         elseif ns.selectedBarID == "arenaframes" then
             return AmelieDB.arenaCellWidth or (ns.DEFAULT_ARENA_CELL_W or 140)
+        elseif ns.selectedBarID == "arenacastbars" then
+            return AmelieDB.arenaCastbarWidth or (ns.DEFAULT_ARENA_CAST_W or 140)
+        elseif ns.selectedBarID == "nameplatecastbars" then
+            return AmelieDB.nameplateCastbarWidth or (ns.DEFAULT_NP_CAST_W or 156)
         elseif ns.selectedBarID == "friendlyarenaframes" then
             return AmelieDB.friendlyArenaCellWidth or (ns.DEFAULT_FRIENDLY_ARENA_CELL_W or 140)
         elseif ns.selectedBarID == "damagemeter" then
@@ -311,6 +418,10 @@ local function CreatePositionPanel()
             return AmelieDB.raidCellHeight or (ns.DEFAULT_RAID_CELL_H or 32)
         elseif ns.selectedBarID == "arenaframes" then
             return AmelieDB.arenaCellHeight or (ns.DEFAULT_ARENA_CELL_H or 38)
+        elseif ns.selectedBarID == "arenacastbars" then
+            return AmelieDB.arenaCastbarHeight or (ns.DEFAULT_ARENA_CAST_H or 14)
+        elseif ns.selectedBarID == "nameplatecastbars" then
+            return AmelieDB.nameplateCastbarHeight or (ns.DEFAULT_NP_CAST_H or 14)
         elseif ns.selectedBarID == "friendlyarenaframes" then
             return AmelieDB.friendlyArenaCellHeight or (ns.DEFAULT_FRIENDLY_ARENA_CELL_H or 38)
 
@@ -659,6 +770,14 @@ f.HideCompleteCheck = hideCompleteCheck
     local centerBtn = CreateBluePanelButton(f, 96, 22, "Center X (0)", false)
     centerBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -218)
 centerBtn:SetScript("OnClick", function()
+if ns.selectedBarID == "arenacastbars" then
+AmelieDB = AmelieDB or {}
+AmelieDB.arenaCastbarOffsetX = 0
+if ns.RefreshAllArenaCastbars then ns.RefreshAllArenaCastbars() end
+f.Refresh()
+PlaySound(850)
+return
+end
 local bar = Amelie[ns.selectedBarID]
 if bar then
 local _, cy = GetBarCenterCoords(bar)
@@ -812,9 +931,26 @@ castbarTestBtn:SetScript("OnClick", function()
             ns.UpdateCustomRaidTestPreview()
         end
     elseif ns.selectedBarID == "arenaframes" then
-        ns.arenaFrameTestMode = not ns.arenaFrameTestMode
+        local nextState = not ns.arenaFrameTestMode
+        ns.arenaFrameTestMode = nextState
+        ns.arenaCastbarTestMode = nextState
+        if ns.ApplyCustomArenaFrameLayout then
+            ns.ApplyCustomArenaFrameLayout()
+        end
         if ns.UpdateCustomArenaTestPreview then
             ns.UpdateCustomArenaTestPreview()
+        end
+        if ns.RefreshAllArenaCastbars then
+            ns.RefreshAllArenaCastbars()
+        end
+    elseif ns.selectedBarID == "arenacastbars" then
+        ns.arenaCastbarTestMode = not ns.arenaCastbarTestMode
+        if ns.RefreshAllArenaCastbars then
+            ns.RefreshAllArenaCastbars()
+        end
+    elseif ns.selectedBarID == "nameplatecastbars" then
+        if ns.ToggleNameplateCastSim then
+            ns.ToggleNameplateCastSim()
         end
     elseif ns.selectedBarID == "friendlyarenaframes" then
         ns.friendlyArenaFrameTestMode = not ns.friendlyArenaFrameTestMode
@@ -840,6 +976,15 @@ f.CastbarTestBtn = castbarTestBtn
 local resetPosBtn = CreateBluePanelButton(f, 82, 22, "Reset Pos", false)
 resetPosBtn:SetPoint("LEFT", centerBtn, "RIGHT", 6, 0)
 resetPosBtn:SetScript("OnClick", function()
+    if ns.selectedBarID == "arenacastbars" then
+        AmelieDB = AmelieDB or {}
+        AmelieDB.arenaCastbarOffsetX = 0
+        AmelieDB.arenaCastbarOffsetY = -2
+        if ns.ApplyArenaCastbarLayout then ns.ApplyArenaCastbarLayout() end
+        f.Refresh()
+        PlaySound(850)
+        return
+    end
     local bar = Amelie[ns.selectedBarID]
     if bar and bar.config then
         local key = type(ns.selectedBarID) == "number" and ("#" .. tostring(ns.selectedBarID)) or tostring(ns.selectedBarID)
@@ -902,6 +1047,14 @@ resetSizeBtn:SetScript("OnClick", function()
         AmelieDB.arenaCellHeight = ns.DEFAULT_ARENA_CELL_H or 38
         AmelieDB.arenaCellGap = ns.DEFAULT_ARENA_GAP or 10
         if ns.ApplyCustomArenaFrameLayout then ns.ApplyCustomArenaFrameLayout() end
+    elseif ns.selectedBarID == "arenacastbars" then
+        AmelieDB.arenaCastbarWidth = ns.DEFAULT_ARENA_CAST_W or 140
+        AmelieDB.arenaCastbarHeight = ns.DEFAULT_ARENA_CAST_H or 14
+        if ns.ApplyArenaCastbarLayout then ns.ApplyArenaCastbarLayout() end
+    elseif ns.selectedBarID == "nameplatecastbars" then
+        AmelieDB.nameplateCastbarWidth = ns.DEFAULT_NP_CAST_W or 156
+        AmelieDB.nameplateCastbarHeight = ns.DEFAULT_NP_CAST_H or 14
+        if ns.ApplyNameplateCastbarLayout then ns.ApplyNameplateCastbarLayout() end
     elseif ns.selectedBarID == "friendlyarenaframes" then
         AmelieDB.friendlyArenaCellWidth = ns.DEFAULT_FRIENDLY_ARENA_CELL_W or 140
         AmelieDB.friendlyArenaCellHeight = ns.DEFAULT_FRIENDLY_ARENA_CELL_H or 38
@@ -965,17 +1118,21 @@ f.BGCheck = bgCheck
     end)
     f.TBABtn = tbaBtn
 
-    local lockBtn = CreateBluePanelButton(f, 134, 24, "Lock Bars (/ui)", true)
-lockBtn:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
-lockBtn:SetScript("OnClick", function()
-if ns.ToggleAmelieUI then
-ns.ToggleAmelieUI()
-end
-end)
+local lockBtn = CreateBluePanelButton(f, 134, 24, "Lock Bars (/ui)", true)
+    lockBtn:SetPoint("BOTTOM", f, "BOTTOM", 0, 12)
+    lockBtn:SetScript("OnClick", function()
+        if ns.nameplateCastSimMode and ns.ToggleNameplateCastSim then
+            ns.ToggleNameplateCastSim()
+        end
+        if ns.ToggleAmelieUI then
+            ns.ToggleAmelieUI()
+        end
+    end)
+
 f.Refresh = function()
 if not f:IsShown() then return end
 local bar = Amelie[ns.selectedBarID]
-if not bar then return end
+if not bar and ns.selectedBarID ~= "nameplatecastbars" then return end
 for id, btn in pairs(f.TabButtons) do
 if id == ns.selectedBarID then
 btn.isSelectedTab = true
@@ -1008,7 +1165,8 @@ end
 end
 end
 end
-f.TitleText:SetText("|cff00ccffPositioning:|r |cffffffff" .. bar.config.label .. "|r")
+local titleLabel = (bar and bar.config and bar.config.label) or (ns.selectedBarID == "nameplatecastbars" and "Nameplate Castbars" or tostring(ns.selectedBarID))
+f.TitleText:SetText("|cff00ccffPositioning:|r |cffffffff" .. titleLabel .. "|r")
 if IsBoxSizedTab() then
     f.SizeLbl:SetText(ns.selectedBarID:find("frame") and "|cffb8ecffFrame Width:|r" or "|cffb8ecffBar Width:|r")
     f.PadLbl:SetText(ns.selectedBarID:find("frame") and "|cffb8ecffFrame Height:|r" or "|cffb8ecffBar Height:|r")
@@ -1023,24 +1181,31 @@ if IsBoxSizedTab() then
         f.RaidDispelCheck:Hide()
         f.RaidDispelLabel:Hide()
     elseif ns.selectedBarID == "partyframes" then
-        f.CastbarTestBtn.Label:SetText(ns.partyFrameTestMode and "|cff00ff66Test Party+Debuffs: ON|r" or "|cffffffffTest Party + Debuffs|r")
-        f.RaidDispelCheck:Show()
-        f.RaidDispelLabel:Show()
-        f.RaidDispelCheck:SetChecked(AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false)
-    elseif ns.selectedBarID == "raidframes" then
-        f.CastbarTestBtn.Label:SetText(ns.raidFrameTestMode and "|cff00ff66Test Raid+Debuffs: ON|r" or "|cffffffffTest Raid + Debuffs|r")
-        f.RaidDispelCheck:Show()
-        f.RaidDispelLabel:Show()
-        f.RaidDispelCheck:SetChecked(AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false)
-    elseif ns.selectedBarID == "arenaframes" then
-        f.CastbarTestBtn.Label:SetText(ns.arenaFrameTestMode and "|cff00ff66Test Arena: ON|r" or "|cffffffffTest Arena|r")
+        f.CastbarTestBtn.Label:SetText(ns.partyFrameTestMode and "|cff00ff66Test Party: ON|r" or "|cffffffffTest Party|r")
         f.RaidDispelCheck:Hide()
         f.RaidDispelLabel:Hide()
+    elseif ns.selectedBarID == "raidframes" then
+        f.CastbarTestBtn.Label:SetText(ns.raidFrameTestMode and "|cff00ff66Test Raid: ON|r" or "|cffffffffTest Raid|r")
+        f.RaidDispelCheck:Hide()
+        f.RaidDispelLabel:Hide()
+    elseif ns.selectedBarID == "arenaframes" then
+        local castEnabled = (AmelieDB == nil or AmelieDB.showArenaCastBars ~= false)
+        local simOn = ns.arenaFrameTestMode and (not castEnabled or ns.arenaCastbarTestMode)
+        f.CastbarTestBtn.Label:SetText(simOn and "|cff00ff66Simulate Arena: ON|r" or "|cffffffffSimulate Arena|r")
+        f.RaidDispelCheck:Hide()
+        f.RaidDispelLabel:Hide()
+        if (ns.arenaFrameTestMode or ns.arenaCastbarTestMode) and ns.ApplyCustomArenaFrameLayout then
+            ns.ApplyCustomArenaFrameLayout()
+        end
+
     elseif ns.selectedBarID == "friendlyarenaframes" then
         f.CastbarTestBtn.Label:SetText(ns.friendlyArenaFrameTestMode and "|cff00ff66Test F.Arena: ON|r" or "|cffffffffTest F.Arena|r")
-        f.RaidDispelCheck:Show()
-        f.RaidDispelLabel:Show()
-        f.RaidDispelCheck:SetChecked(AmelieDB == nil or AmelieDB.raidDispellableOnly ~= false)
+        f.RaidDispelCheck:Hide()
+        f.RaidDispelLabel:Hide()
+    elseif ns.selectedBarID == "nameplatecastbars" then
+        f.CastbarTestBtn.Label:SetText(ns.nameplateCastSimMode and "|cff00ff66Test NP Cast: ON|r" or "|cffffffffTest NP Cast|r")
+        f.RaidDispelCheck:Hide()
+        f.RaidDispelLabel:Hide()
     elseif ns.selectedBarID == "damagemeter" then
         f.CastbarTestBtn.Label:SetText(ns.dmTestMode and "|cff00ff66Test DPS: ON|r" or "|cffffffffTest DPS Meter|r")
         f.RaidDispelCheck:Hide()
@@ -1085,22 +1250,33 @@ end
 
 
 
-local x, y = GetBarCenterCoords(bar)
-if not f.EditX:HasFocus() then
-f.EditX:SetText(tostring(x))
-end
-if not f.EditY:HasFocus() then
-f.EditY:SetText(tostring(y))
-end
-if bar.config.canHoverFade then
-f.HoverCheck:Show()
-f.HoverLabel:Show()
-f.HoverCheck:SetChecked(IsHoverFadeEnabled(bar))
-else
-f.HoverCheck:Hide()
-f.HoverLabel:Hide()
-end
-if bar.config.canHideCompletely then
+if ns.selectedBarID == "arenacastbars" then
+    local x = (AmelieDB and tonumber(AmelieDB.arenaCastbarOffsetX)) or 0
+    local y = (AmelieDB and tonumber(AmelieDB.arenaCastbarOffsetY)) or -2
+    if not f.EditX:HasFocus() then f.EditX:SetText(tostring(x)) end
+    if not f.EditY:HasFocus() then f.EditY:SetText(tostring(y)) end
+elseif ns.selectedBarID == "nameplatecastbars" then
+    local x = (AmelieDB and tonumber(AmelieDB.nameplateCastbarOffsetX)) or 0
+    local y = (AmelieDB and tonumber(AmelieDB.nameplateCastbarOffsetY)) or -4
+    if not f.EditX:HasFocus() then f.EditX:SetText(tostring(x)) end
+    if not f.EditY:HasFocus() then f.EditY:SetText(tostring(y)) end
+elseif bar then
+    local x, y = GetBarCenterCoords(bar)
+    if not f.EditX:HasFocus() then
+        f.EditX:SetText(tostring(x))
+    end
+    if not f.EditY:HasFocus() then
+        f.EditY:SetText(tostring(y))
+    end
+    if bar.config and bar.config.canHoverFade then
+        f.HoverCheck:Show()
+        f.HoverLabel:Show()
+        f.HoverCheck:SetChecked(IsHoverFadeEnabled(bar))
+    else
+        f.HoverCheck:Hide()
+        f.HoverLabel:Hide()
+    end
+    if bar.config and bar.config.canHideCompletely then
             f.HideCompleteCheck:ClearAllPoints()
             if bar.config.canHoverFade then
                 f.HideCompleteCheck:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -186)
@@ -1195,8 +1371,14 @@ end
         end
 
 
-        f.BGCheck:SetChecked(not (AmelieDB and AmelieDB.hideButtonBG))
+        end
+
+    local showSimSec = (ns.selectedBarID == "nameplatecastbars")
+    if f.SimCastSection then
+        f.SimCastSection:SetShown(showSimSec)
     end
+    f.BGCheck:SetChecked(not (AmelieDB and AmelieDB.hideButtonBG))
+end
 
 ns.posPanel = f
 return f

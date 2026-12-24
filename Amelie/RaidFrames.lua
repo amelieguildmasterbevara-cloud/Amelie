@@ -243,6 +243,8 @@ local function CreateGroupCell(globalName)
     end
 
     cell.AbsorbBar = AttachEnergyDeflectorAbsorb(hp)
+    if visual and visual.EnableMouse then visual:EnableMouse(false) end
+    if cell.AbsorbBar and cell.AbsorbBar.EnableMouse then cell.AbsorbBar:EnableMouse(false) end
 
     local overlay = CreateFrame("Frame", nil, visual)
     overlay:SetAllPoints(hp)
@@ -484,7 +486,10 @@ if isTest and ns.uiUnlocked then
 local sample = TEST_RAID_DATA[cell.index]
 if sample then
 cell.Visual:SetAlpha(1)
-if not InCombatLockdown() then cell:EnableMouse(true) end
+if not InCombatLockdown() then
+    cell:EnableMouse(true)
+    if ns.Amelie_DisableOverlayMouse then ns.Amelie_DisableOverlayMouse(cell) end
+end
 cell.HealthBar:SetMinMaxValues(0, 100)
 cell.HealthBar:SetValue(sample.hp)
 local testRole = (cell.index == 1 and "TANK") or (cell.index == 2 and "HEALER") or "DAMAGER"
@@ -539,6 +544,7 @@ if cell:GetAttribute("unit") ~= unit then
 cell:SetAttribute("unit", unit)
 end
 cell:EnableMouse(true)
+if ns.Amelie_DisableOverlayMouse then ns.Amelie_DisableOverlayMouse(cell) end
 end
 local uName = UnitName(unit)
 pcall(function() cell.NameText:SetText(uName or "") end)
@@ -749,11 +755,11 @@ local function ApplyCustomFriendlyArenaFrameLayout()
             cell:ClearAllPoints()
             cell:SetSize(cw, ch)
             cell:SetPoint("TOPLEFT", friendlyArenaHolder, "TOPLEFT", 0, -((i - 1) * (ch + CELL_GAP)))
-            local fontPath = (ChatFontNormal and select(1, ChatFontNormal:GetFont())) or STANDARD_TEXT_FONT
-cell.NameText:SetFont(fontPath, math.max(10, math.floor(ch * 0.34)), "OUTLINE")
-cell.NameText:SetJustifyH("LEFT")
+            cell.NameText:SetFont(STANDARD_TEXT_FONT, math.max(10, math.floor(ch * 0.34)), "OUTLINE")
+            cell.NameText:SetJustifyH("LEFT")
             cell.NameText:SetShadowColor(0, 0, 0, 0)
             cell.NameText:SetShadowOffset(0, 0)
+            cell.NameText:SetTextColor(1, 1, 1, 1)
             cell.HealthText:SetFont(STANDARD_TEXT_FONT, hpFont, "OUTLINE")
             if cell.AbsorbBar and cell.AbsorbBar.ShieldCrest then
                 cell.AbsorbBar.ShieldCrest:SetHeight(ch + 2)

@@ -348,7 +348,9 @@ end
     ns.AttachDragOverlay(holder, cfg)
 end
 
+local SuppressBlizzardTargetSpellBar
 local castWatcher = CreateFrame("Frame")
+castWatcher:RegisterEvent("PLAYER_LOGIN")
 castWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
 castWatcher:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 castWatcher:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
@@ -360,7 +362,7 @@ castWatcher:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 castWatcher:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", "player")
 castWatcher:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 castWatcher:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_SPECIALIZATION_CHANGED" then
+    if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_SPECIALIZATION_CHANGED" then
         local function ReapplyCastbarAfterSwap()
             local bar = EnsureCastOverlay()
             SetupCastbarHolder()
@@ -453,6 +455,7 @@ castWatcher:SetScript("OnEvent", function(_, event)
         if latencyTex then latencyTex:Hide() end
         if latencyLightningTex then latencyLightningTex:Hide() end
         if queueLine then queueLine:Hide() end
+        SuppressBlizzardTargetSpellBar()
         local bar = PlayerCastingBarFrame or CastingBarFrame
         if bar then
             if bar.AmelieTimeText then
@@ -493,16 +496,40 @@ local targetCastbarHolder = nil
 local targetCastBar = nil
 ns.targetCastbarTestMode = false
 
-local function SuppressBlizzardTargetSpellBar()
-    if not TargetFrameSpellBar then return end
-    TargetFrameSpellBar:UnregisterAllEvents()
-    TargetFrameSpellBar:SetAlpha(0)
-    TargetFrameSpellBar:Hide()
-    if not TargetFrameSpellBar.AmelieSuppressed then
-        TargetFrameSpellBar.AmelieSuppressed = true
-        hooksecurefunc(TargetFrameSpellBar, "Show", function(self)
-            self:Hide()
-        end)
+local function SuppressBlizzardCastBarFrame(bar)
+    if not bar then return end
+    if bar.UnregisterAllEvents then
+        pcall(bar.UnregisterAllEvents, bar)
+    end
+    bar:SetAlpha(0)
+    if bar.Hide then
+        pcall(bar.Hide, bar)
+    end
+    if not bar.AmelieSuppressed then
+        bar.AmelieSuppressed = true
+        if bar.Show then
+            hooksecurefunc(bar, "Show", function(self)
+                self:SetAlpha(0)
+                self:Hide()
+            end)
+        end
+        if bar.SetAlpha then
+            hooksecurefunc(bar, "SetAlpha", function(self, alpha)
+                if self._amelieForcingAlpha then return end
+                if alpha and alpha > 0 then
+                    self._amelieForcingAlpha = true
+                    self:SetAlpha(0)
+                    self._amelieForcingAlpha = false
+                end
+            end)
+        end
+    end
+end
+
+SuppressBlizzardTargetSpellBar = function()
+    SuppressBlizzardCastBarFrame(TargetFrameSpellBar)
+    if FocusFrameSpellBar then
+        SuppressBlizzardCastBarFrame(FocusFrameSpellBar)
     end
 end
 
@@ -655,7 +682,7 @@ local function RefreshTargetCastbarState()
         end
     end
 
-    if texture then
+    if texture and (not issecretvalue or not issecretvalue(texture)) then
         cb.AmelieIconFrame.Tex:SetTexture(texture)
         cb.AmelieIconFrame:Show()
     end
@@ -691,19 +718,27 @@ local function UpdateTargetCastbarTestPreview()
     if not cb then return end
     ApplyTargetCastbarSkinAndSize()
     if ns.targetCastbarTestMode and ns.uiUnlocked then
+        local dur = 2.5
+        local elapsed = GetTime() % dur
+        cb.casting = true
+        cb.channeling = false
+        cb.durationObj = nil
+        cb.simStartSec = GetTime() - elapsed
+        cb.simEndSec = cb.simStartSec + dur
         cb:SetStatusBarColor(0.22, 0.78, 0.96, 1)
         if cb.UnintOverlay then cb.UnintOverlay:SetAlpha(0) end
-        cb:SetMinMaxValues(0, 2.5)
-        cb:SetValue(1.55)
+        cb:SetMinMaxValues(0, dur)
+        cb:SetValue(elapsed)
         if cb.AmelieIconFrame and cb.AmelieIconFrame.Tex then
             cb.AmelieIconFrame.Tex:SetTexture(135812)
             cb.AmelieIconFrame:Show()
         end
         if cb.Text then cb.Text:SetText("Target Castbar Preview") end
-        if cb.AmelieTimeText then cb.AmelieTimeText:SetText("1.5s") end
+        if cb.AmelieTimeText then cb.AmelieTimeText:SetText(string.format("%.1fs", math.max(0, dur - elapsed))) end
         cb:SetAlpha(1)
         cb:Show()
     else
+        cb.simStartSec, cb.simEndSec = nil, nil
         RefreshTargetCastbarState()
     end
 end
@@ -741,30 +776,46 @@ local targetCastTicker = CreateFrame("Frame")
 targetCastTicker:SetScript("OnUpdate", function()
     local cb = targetCastBar
     if not cb or not cb:IsShown() then return end
-    if ns.targetCastbarTestMode and ns.uiUnlocked then return end
+
+    if ns.targetCastbarTestMode and ns.uiUnlocked and cb.simStartSec and cb.simEndSec then
+        local now = GetTime()
+        local dur = cb.simEndSec - cb.simStartSec
+        local rem = cb.simEndSec - now
+        if rem <= 0 then
+            UpdateTargetCastbarTestPreview()
+            return
+        end
+        cb:SetValue(math.max(0, dur - rem))
+        if cb.AmelieTimeText then
+            cb.AmelieTimeText:SetText(string.format("%.1fs", rem))
+        end
+        return
+    end
 
     if cb.durationObj and cb.durationObj.GetRemainingDuration then
         local ok, rem = pcall(cb.durationObj.GetRemainingDuration, cb.durationObj)
         if ok and rem then
-            pcall(function() cb.AmelieTimeText:SetFormattedText("%.1fs", rem) end)
+            pcall(function() cb.AmelieTimeText:SetText(string.format("%.1fs", rem)) end)
         end
     elseif cb.endTimeSec and cb.startTimeSec then
         local now = GetTime()
         local rem = math.max(0, cb.endTimeSec - now)
-		if cb.channeling then
-cb:SetValue(rem)
-else
-cb:SetValue(math.max(0, now - cb.startTimeSec))
-end
-cb.AmelieTimeText:SetText(string.format("%.1fs", rem))
-if now >= cb.endTimeSec then
-cb:Hide()
-end
-end
+        if cb.channeling then
+            cb:SetValue(rem)
+        else
+            cb:SetValue(math.max(0, now - cb.startTimeSec))
+        end
+        cb.AmelieTimeText:SetText(string.format("%.1fs", rem))
+        if now >= cb.endTimeSec then
+            cb:Hide()
+        end
+    end
 end)
 local targetCastWatcher = CreateFrame("Frame")
+targetCastWatcher:RegisterEvent("PLAYER_LOGIN")
 targetCastWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
 targetCastWatcher:RegisterEvent("PLAYER_TARGET_CHANGED")
+targetCastWatcher:RegisterEvent("GROUP_ROSTER_UPDATE")
 targetCastWatcher:RegisterUnitEvent("UNIT_SPELLCAST_START", "target")
 targetCastWatcher:RegisterUnitEvent("UNIT_SPELLCAST_DELAYED", "target")
 targetCastWatcher:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "target")
@@ -776,12 +827,42 @@ targetCastWatcher:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "target")
 targetCastWatcher:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", "target")
 targetCastWatcher:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "target")
 targetCastWatcher:SetScript("OnEvent", function(_, event)
-if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_SPECIALIZATION_CHANGED" then
+if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_SPECIALIZATION_CHANGED" then
     SuppressBlizzardTargetSpellBar()
     SetupTargetCastbarHolder()
     RefreshTargetCastbarState()
+elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
+    SuppressBlizzardTargetSpellBar()
+    local cb = EnsureTargetCastBar()
+    if cb and cb:IsShown() then
+        cb.casting = false
+        cb.channeling = false
+        cb.durationObj = nil
+        cb.startTimeSec, cb.endTimeSec = nil, nil
+        cb:SetStatusBarColor(0.95, 0.25, 0.25, 0.95)
+        if cb.UnintOverlay then cb.UnintOverlay:SetAlpha(0) end
+        pcall(function() cb.Text:SetText("Interrupted") end)
+        if cb.AmelieTimeText then cb.AmelieTimeText:SetText("") end
+        cb._intToken = (cb._intToken or 0) + 1
+        local token = cb._intToken
+        C_Timer.After(0.35, function()
+            if cb and cb._intToken == token and not cb.casting and not cb.channeling then
+                cb:Hide()
+            end
+        end)
+    else
+        RefreshTargetCastbarState()
+    end
 else
+    SuppressBlizzardTargetSpellBar()
     RefreshTargetCastbarState()
 end
 end)
+
+SLASH_AMELIETCASTSIM1 = "/tcastsim"
+SlashCmdList["AMELIETCASTSIM"] = function()
+    ns.uiUnlocked = true
+    ns.targetCastbarTestMode = not ns.targetCastbarTestMode
+    UpdateTargetCastbarTestPreview()
+end
 

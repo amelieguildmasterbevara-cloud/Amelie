@@ -438,11 +438,19 @@ local function UpdateCompactPartyRaidAbsorb(frame, force)
         end
     end
 
+    local okSet = pcall(function()
+        sb:SetMinMaxValues(0, maxHP)
+        sb:SetValue(absorb)
+    end)
+    if not okSet then
+        sb:Hide()
+        if frame.totalAbsorb then frame.totalAbsorb:SetAlpha(1) end
+        if frame.totalAbsorbOverlay then frame.totalAbsorbOverlay:SetAlpha(1) end
+        return
+    end
+
     if frame.totalAbsorb then frame.totalAbsorb:SetAlpha(0) end
     if frame.totalAbsorbOverlay then frame.totalAbsorbOverlay:SetAlpha(0) end
-
-    sb:SetMinMaxValues(0, maxHP)
-    sb:SetValue(absorb)
     sb:Show()
 end
 
@@ -466,6 +474,9 @@ function ns.RefreshAllAbsorbOverlays()
     end
     if ns.RefreshAllCustomArenaCells then
         ns.RefreshAllCustomArenaCells()
+    end
+    if ns.RefreshAllArenaAbsorbs then
+        ns.RefreshAllArenaAbsorbs()
     end
     for frame, sb in pairs(compactAbsorbBars) do
         if AmelieDB and AmelieDB.showCustomAbsorbs == false then

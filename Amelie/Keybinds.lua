@@ -258,6 +258,15 @@ ns.SetUIUnlocked = function(unlock)
     if ns.uiUnlocked then
         panel:Show()
         panel.Refresh()
+        C_Timer.After(0.05, function()
+            if not ns.uiUnlocked then return end
+            if (ns.arenaFrameTestMode or ns.arenaCastbarTestMode) and ns.ApplyCustomArenaFrameLayout then
+                ns.ApplyCustomArenaFrameLayout()
+            end
+            if ns.arenaCastbarTestMode and ns.RefreshAllArenaCastbars then
+                ns.RefreshAllArenaCastbars()
+            end
+        end)
         print("|cff00ccff[Amelie]|r UI |cff47e0f0[UNLOCKED]|r — Select any bar, Pet, Bags, or Menu to move or toggle options.")
     else
         ns.castbarTestMode = false

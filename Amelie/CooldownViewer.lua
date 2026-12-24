@@ -204,7 +204,7 @@ local function RunCooldownViewerSync(viewer, holder)
         if holder.dragOverlay then
             holder.dragOverlay:SetFrameStrata(ns.uiUnlocked and "DIALOG" or "LOW")
         end
-        if holder.config then
+        if holder.config and not holder._AmelieInitialPlaced then
             ApplySavedHolderPosition(holder, holder.config)
         end
         viewer:ClearAllPoints()
@@ -276,7 +276,7 @@ local function RunCooldownViewerSync(viewer, holder)
         if IsFlying() or IsMounted() then return end
         local fallbackW = (12 * itemSize) + (11 * cdPadding)
         holder:SetSize(fallbackW, itemSize)
-        if holder.config then
+        if holder.config and not holder._AmelieInitialPlaced then
             ApplySavedHolderPosition(holder, holder.config)
         end
         if not ns.uiUnlocked and not (EditModeManagerFrame and EditModeManagerFrame:IsShown()) then
@@ -302,7 +302,7 @@ local function RunCooldownViewerSync(viewer, holder)
     local totalHeight = (actualRows * itemSize) + ((actualRows - 1) * cdPadding)
 
     holder:SetSize(fixedWidth, totalHeight)
-    if holder.config then
+    if holder.config and not holder._AmelieInitialPlaced then
         ApplySavedHolderPosition(holder, holder.config)
     end
 
@@ -440,8 +440,11 @@ local function SetupCooldownViewerMovers()
                 end
             elseif event == "PLAYER_REGEN_ENABLED" then
                 if Amelie_SyncAllCooldownViewers then
-                    Amelie_SyncAllCooldownViewers()
-                    C_Timer.After(0.15, Amelie_SyncAllCooldownViewers)
+                    C_Timer.After(0.15, function()
+                        if not InCombatLockdown() then
+                            Amelie_SyncAllCooldownViewers()
+                        end
+                    end)
                 end
             else
                 if cdEventSync._syncPending then return end

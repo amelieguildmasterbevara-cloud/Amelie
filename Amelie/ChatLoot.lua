@@ -68,16 +68,29 @@ editBox:SetAutoFocus(true)
 editBox:SetScript("OnEscapePressed", function() copyChatFrame:Hide() end)
 scrollFrame:SetScrollChild(editBox)
 
+local function IsSecretString(val)
+    if val == nil then return true end
+    if issecretvalue and issecretvalue(val) then return true end
+    if canaccessvalue and not canaccessvalue(val) then return true end
+    return false
+end
+
 local function OpenCopyChat(chatFrame)
     chatFrame = chatFrame or DEFAULT_CHAT_FRAME
     local lines = {}
     local numMessages = chatFrame:GetNumMessages()
     for i = 1, numMessages do
-        local text = chatFrame:GetMessageInfo(i)
-        if text and type(text) == "string" then
-            -- Strip color codes & textures so pasted text is clean
-            local clean = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|H.-|h(.-)|h", "%1")
-            table.insert(lines, clean)
+        local okMsg, text = pcall(chatFrame.GetMessageInfo, chatFrame, i)
+        if okMsg and type(text) == "string" and not IsSecretString(text) then
+            local okClean, clean = pcall(function(s)
+                return s:gsub("|c%x%x%x%x%x%x%x%x", "")
+                        :gsub("|r", "")
+                        :gsub("|T.-|t", "")
+                        :gsub("|H.-|h(.-)|h", "%1")
+            end, text)
+            if okClean and clean then
+                table.insert(lines, clean)
+            end
         end
     end
     editBox:SetText(table.concat(lines, "\n"))

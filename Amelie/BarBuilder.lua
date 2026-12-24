@@ -133,19 +133,29 @@ end
         btn:SetPoint("TOPLEFT", holder, "TOPLEFT", col * (BASE_ICON_SIZE + padding), -(row * (BASE_ICON_SIZE + padding)))
         btn:RegisterForDrag("LeftButton")
 
-        btn:SetScript("PreClick", function(self)
+btn:SetScript("PreClick", function(self, button, down)
             if InCombatLockdown() then return end
-            if CursorHasItem() or GetCursorInfo() then
+            if button == "LeftButton" and down ~= false and (CursorHasItem() or GetCursorInfo()) then
                 local actionSlot = SecureButton_GetModifiedAttribute(self, "action") or self.action or self:GetID()
-                if actionSlot then
-                    PlaceAction(actionSlot)
+                if actionSlot and GetActionInfo and GetActionInfo(actionSlot) then
+                    self:SetAttribute("type", nil)
+                    self._amelieBlockedOccupiedDrop = true
                 end
+            end
+        end)
+
+        btn:SetScript("PostClick", function(self)
+            if self._amelieBlockedOccupiedDrop and not InCombatLockdown() then
+                self._amelieBlockedOccupiedDrop = nil
+                self:SetAttribute("type", "action")
             end
         end)
         btn:SetScript("OnReceiveDrag", function(self)
             if InCombatLockdown() then return end
             local actionSlot = SecureButton_GetModifiedAttribute(self, "action") or self.action or self:GetID()
-            if actionSlot and (CursorHasItem() or GetCursorInfo()) then
+            if not actionSlot or not (CursorHasItem() or GetCursorInfo()) then return end
+            local actionType = GetActionInfo and GetActionInfo(actionSlot)
+            if not actionType then
                 PlaceAction(actionSlot)
             end
         end)

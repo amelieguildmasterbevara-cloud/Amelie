@@ -17,7 +17,7 @@ function ns.GetCustomUnitFrame(unit)
 end
 
 local function IsCustomUnitFramesEnabled()
-    return AmelieDB == nil or AmelieDB.useCustomUnitFrames ~= false
+    return true
 end
 ns.IsCustomUnitFramesEnabled = IsCustomUnitFramesEnabled
 
@@ -387,6 +387,19 @@ local function UpdatePlayerClassPower()
     cpFrame:Show()
     LayoutOrbs(cpFrame, maxPips, curPips, r, g, b, chargedSet)
 end
+local function GetUnitClassColor(unit)
+    if not unit or not UnitIsPlayer(unit) then return nil end
+    local _, classFile = UnitClass(unit)
+    if not classFile or (issecretvalue and issecretvalue(classFile)) then return nil end
+    if C_ClassColor and C_ClassColor.GetClassColor then
+        local ok, c = pcall(C_ClassColor.GetClassColor, classFile)
+        if ok and c and c.r then return c.r, c.g, c.b end
+    end
+    local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+    if c then return c.r, c.g, c.b end
+    return nil
+end
+
 local function UpdateUnitFrameData(f)
 if not f then return end
 local unit = f.unit
@@ -426,10 +439,13 @@ if not UnitExists(unit) then
 local uName = UnitName(unit)
     pcall(function() f.NameText:SetText(uName or "") end)
     f.NameText:SetTextColor(1, 1, 1, 1)
-if unit == "target" and UnitIsEnemy("player", "target") then
-f.HealthBar:SetStatusBarColor(0.86, 0.26, 0.30, 0.78)
+local r, g, b = GetUnitClassColor(unit)
+if r then
+    f.HealthBar:SetStatusBarColor(r, g, b, 0.78)
+elseif unit == "target" and UnitIsEnemy("player", "target") then
+    f.HealthBar:SetStatusBarColor(0.86, 0.26, 0.30, 0.78)
 else
-f.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
+    f.HealthBar:SetStatusBarColor(0.20, 0.76, 0.94, 0.78)
 end
 local curHP = UnitHealth(unit)
 local maxHP = UnitHealthMax(unit)
